@@ -150,3 +150,75 @@ def test_malformed_building_returns_diagnostic(triangle, bad_field):
     floor.update(bad_field)
     result = evaluate()
     assert result["ranking"] and result["score"] == 0 and result["error"]
+
+
+def test_packet_mask_clips_both_sides_but_keeps_shared_edges(triangle, tmp_path):
+    floor, _ = triangle
+    case = FOLD.parent / "bay-02"
+    spec = json.loads((case / "packet.json").read_text())
+    spec["source"] = str((case / spec["source"]).resolve())
+    spec["unscored"] = [
+        {"level": "01", "bounds_mm": [600, 0, 1800, 3000], "reason": "service area"}
+    ]
+    (tmp_path / "packet.json").write_text(json.dumps(spec))
+    (tmp_path / "instruction.md").write_text("Return the coordinated plan.")
+    gold = load_gold(tmp_path)
+    # A 5 m diagonal crosses the box from (600,800) to (1800,2400).
+    assert len(gold.walls) == 2 and len(gold.openings) == 1
+    floor["walls"] = [
+        [3000, 4000, 1800, 2400, 150],
+        [600, 800, 0, 0, 150],
+        [1234, 11, 1234, 2639, 100],
+    ]
+    floor["openings"].append({"kind": "cased", "span": [800, 1500, 1500, 1500]})
+    floor["rooms"].append({"id": "b", "polygon": [[600, 0], [1700, 0], [700, 900]]})
+    with (tmp_path / "rooms.csv").open("a") as rows:
+        rows.write("01,b,003,Storage,F1,0.50\n")
+
+    def evaluate():
+        (tmp_path / "cad.json").write_text(
+            json.dumps({"units": "mm", "floors": [floor]})
+        )
+        return score(gold, tmp_path)
+
+    assert evaluate()["score"] == 1
+    floor["walls"].append([600, 0, 600, 1000, 100])
+    floor["openings"][1]["span"][2] = 2000
+    floor["rooms"][1]["polygon"][2][1] = 3100
+    result = evaluate()
+    assert result["by_tolerance"]["35mm"] == {
+        "walls": round(6000 / 7000, 6),
+        "spans": 0.666667,
+        "rooms": 0.666667,
+    }
+    assert result["coordination"] == 0.666667
+
+
+def test_bay_issued_changes_and_location(tmp_path):
+    case = FOLD.parent / "bay-02"
+    gold = load_gold(case)
+    assert len(gold.rooms) == 28 and len(gold.openings) == 84
+    # West mirrored unit, entry 12 to 48 inches east of grid 1 on grid C.
+    assert ("05", "door", (305, 1829), (1219, 1829)) in gold.openings
+    assert ("05", 203, (0, 1829), (0, 10668)) in gold.walls
+    assert {row[0] for row in gold.rows.values() if row[2] == "CPT-3"} == {
+        "505",
+        "506",
+        "521",
+        "522",
+    }
+    cad = json.loads((case / "cad.json").read_text())
+    (tmp_path / "cad.json").write_text(json.dumps(cad))
+    rows = (case / "rooms.csv").read_text()
+    (tmp_path / "rooms.csv").write_text(rows.replace("CPT-3", "CPT-1"))
+    stale = score(gold, tmp_path)
+    assert stale["geometry"] == stale["opening_types"] == 1
+    assert stale["coordination"] == round(24 / 28, 6)
+    (tmp_path / "rooms.csv").write_text(rows)
+    for op in cad["floors"][0]["openings"]:
+        if op["kind"] == "sliding":
+            op["kind"] = "door"
+    (tmp_path / "cad.json").write_text(json.dumps(cad))
+    swing = score(gold, tmp_path)
+    assert swing["geometry"] == swing["coordination"] == 1
+    assert swing["by_kind"] == {"door": round(108 / 110, 6), "window": 1, "sliding": 0}

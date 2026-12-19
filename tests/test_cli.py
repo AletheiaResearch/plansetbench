@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 import subprocess
@@ -6,6 +7,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from pypdf import PdfReader, PdfWriter
 
 from plansetbench import VERSION
 
@@ -14,6 +16,8 @@ TASK = ROOT / "tasks/sheet-001"
 GOLD = ROOT / "verifier/sheet-001"
 FOLD = ROOT / "tasks/fold-01"
 ISSUED = ROOT / "verifier/fold-01"
+BAY = ROOT / "verifier/bay-02"
+PDF = ROOT / "examples/bay-02/packet.pdf"
 VIEWS = ("vector", "dxf", "dwg", "raster", "scan", "warped")
 
 
@@ -218,3 +222,152 @@ def test_hugging_face_round_trip_is_offline_and_separate(tmp_path, monkeypatch):
         (reference / "rooms.csv").write_text(row["rooms_csv"])
         result = json.loads(cli("score", "--gold", reference, path))
         assert result["score"] == 1 and result["ranking"] == row["ranking"]
+
+
+@pytest.fixture
+def private_case(tmp_path):
+    case = shutil.copytree(BAY, tmp_path / "cases" / "local-01")
+    source = shutil.copyfile(PDF, tmp_path / "original.pdf")
+    manifest = case / "packet.json"
+    spec = json.loads(manifest.read_text())
+    spec.update(source="../../original.pdf", rights="cleared-local")
+    spec["views"][0]["label"] = "verifier only"
+    manifest.write_text(json.dumps(spec))
+    return case, source, spec
+
+
+def test_private_intake_gives_only_reviewed_instruction_and_original_bytes(
+    private_case, tmp_path
+):
+    case, source, spec = private_case
+    (case / "extra.dwg").write_bytes(b"not for solvers")
+    out = tmp_path / "blind"
+    report = json.loads(cli("packet", case, "--out", out))
+    assert report == {"input_sha256": spec["sha256"], "staged": True}
+    assert {p.name for p in out.iterdir()} == {"packet.pdf", "instruction.md"}
+    assert (out / "packet.pdf").read_bytes() == source.read_bytes() == PDF.read_bytes()
+    assert (out / "instruction.md").read_bytes() == (
+        BAY / "instruction.md"
+    ).read_bytes()
+    assert not any(
+        s in (out / "instruction.md").read_text()
+        for s in ("verifier only", "A205", "page 7", "SK09")
+    )
+    assert json.loads(cli("score", "--gold", case, BAY))["score"] == 1
+    with pytest.raises(subprocess.CalledProcessError):
+        cli("packet", case, "--out", out)
+    source.write_bytes(source.read_bytes() + b" ")
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        cli("score", "--gold", case, BAY)
+    assert "checksum" in error.value.stderr
+
+
+@pytest.mark.parametrize(
+    ("field", "bad"),
+    [
+        ("rights", "pending"),
+        ("views", []),
+        ("page", 0),
+        ("page", 11),
+        ("page", True),
+        ("box", [0, 0.4, 0.5, 0.3]),
+        ("box", [0, 0, 1.1, 1]),
+        ("reason", " "),
+        ("level", "04"),
+        ("bounds_mm", [100, 0, 100, 100]),
+        ("unscored", None),
+        ("sha256", "unverified"),
+    ],
+)
+def test_bad_packet_never_stages(private_case, tmp_path, field, bad):
+    case, _, spec = private_case
+    target = (
+        spec
+        if field in spec
+        else spec["views"][0]
+        if field in ("page", "box")
+        else spec["unscored"][0]
+    )
+    target[field] = bad
+    (case / "packet.json").write_text(json.dumps(spec))
+    out = tmp_path / "solver"
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        cli("packet", case, "--out", out)
+    assert error.value.returncode == 2 and not out.exists()
+
+
+def test_auxiliary_attachment_blocks_intake(private_case):
+    case, source, spec = private_case
+    writer = PdfWriter()
+    for _ in range(10):
+        writer.add_blank_page(width=72, height=72)
+    writer.add_attachment("extra.dwg", b"auxiliary")
+    writer.write(source)
+    spec["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+    (case / "packet.json").write_text(json.dumps(spec))
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        cli("packet", case)
+    assert "attachments" in error.value.stderr
+
+
+def test_private_paths_and_exports_fail_closed(private_case, tmp_path):
+    case, _, spec = private_case
+    out = tmp_path / "blocked"
+    for command in [
+        ("harbor", case, "--gold", case),
+        ("parquet", "--tasks", case.parent, "--verifier", case.parent),
+    ]:
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            cli(*command, "--out", out)
+        assert "local only" in error.value.stderr and not out.exists()
+    checkout = tmp_path / "checkout"
+    (checkout / ".git").mkdir(parents=True)
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        cli("packet", case, "--out", checkout / "solver")
+    assert "outside Git" in error.value.stderr
+    spec["source"] = str(shutil.copyfile(PDF, checkout / "source.pdf"))
+    (case / "packet.json").write_text(json.dumps(spec))
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        cli("packet", case)
+    assert "outside Git" in error.value.stderr
+
+
+def test_original_packet_has_distinct_plot_overlay_and_scan():
+    pdf = PdfReader(PDF)
+    assert len(pdf.pages) == 10
+    overlay, plot, scan = pdf.pages[5], pdf.pages[6], pdf.pages[9]
+    assert plot.rotation == 90 and tuple(plot.mediabox) == (0, 0, 2160, 3024)
+    assert len(plot.images) == 0 and not plot.extract_text().strip()
+
+    def paths(page):
+        return sum(
+            op in (b"S", b"B*", b"f*") for _, op in page.get_contents().operations
+        )
+
+    assert paths(plot) > 10000
+    assert len(overlay.images) == 48 and paths(overlay) > 0
+    assert len(scan.images) == 1 and paths(scan) == 0
+
+
+def test_packet_run_matches_only_its_verified_input(tmp_path):
+    run = tmp_path / "run"
+    run.mkdir()
+    for name in ("cad.json", "rooms.csv"):
+        shutil.copyfile(BAY / name, run / name)
+    meta = {
+        "task_id": BAY.name,
+        "version": VERSION,
+        "track": "agent",
+        "system": "fixture",
+        "presentation": "packet",
+        "input_sha256": hashlib.sha256(PDF.read_bytes()).hexdigest(),
+    }
+    (run / "run.json").write_text(json.dumps(meta))
+    args = ("compare", "--gold", BAY, run)
+    result = json.loads(cli(*args))
+    assert result["ranking_projects"] == 1
+    assert result["tracks"]["agent"]["fixture"]["project_score"] == 1
+    for bad in ({"presentation": "vector"}, {"input_sha256": "0" * 64}):
+        (run / "run.json").write_text(json.dumps(meta | bad))
+        with pytest.raises(subprocess.CalledProcessError):
+            cli(*args)

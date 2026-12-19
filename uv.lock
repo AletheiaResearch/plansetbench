@@ -858,13 +858,16 @@ wheels = [
 
 [[package]]
 name = "plansetbench"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 
 [package.optional-dependencies]
 data = [
     { name = "datasets" },
     { name = "pyarrow" },
+]
+packet = [
+    { name = "pypdf" },
 ]
 
 [package.dev-dependencies]
@@ -880,7 +883,7 @@ author = [
     { name = "shapely" },
 ]
 dev = [
-    { name = "plansetbench", extra = ["data"] },
+    { name = "plansetbench", extra = ["data", "packet"] },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -889,8 +892,9 @@ dev = [
 requires-dist = [
     { name = "datasets", marker = "extra == 'data'", specifier = ">=4,<6" },
     { name = "pyarrow", marker = "extra == 'data'", specifier = ">=20" },
+    { name = "pypdf", marker = "extra == 'packet'", specifier = ">=5" },
 ]
-provides-extras = ["data"]
+provides-extras = ["data", "packet"]
 
 [package.metadata.requires-dev]
 author = [
@@ -904,7 +908,7 @@ author = [
     { name = "shapely", specifier = ">=2" },
 ]
 dev = [
-    { name = "plansetbench", extras = ["data"] },
+    { name = "plansetbench", extras = ["data", "packet"] },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.11" },
 ]

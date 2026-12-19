@@ -213,6 +213,14 @@ def _f1(expected: Counter, submitted: Counter):
 
 def load_gold(directory: Path) -> Plan | Building:
     gold = load_plan(directory)
+    if (directory / "packet.json").exists():
+        from .packet import read_packet
+
+        if not isinstance(gold, Building):
+            raise ValueError("packets require the building contract")
+        packet = read_packet(directory, {key[0] for key in gold.rooms})
+        gold = packet.scored(gold)
+        gold.packet = packet
     if isinstance(gold, Building) and (
         not gold.rooms or gold.rooms.keys() != gold.rows.keys()
     ):
@@ -229,6 +237,8 @@ def score(gold: Plan | Building, submission: Path) -> dict:
         return {"score": 0.0, "ranking": isinstance(gold, Building), "error": str(exc)}
 
     if isinstance(gold, Building):
+        if gold.packet:
+            plan = gold.packet.scored(plan)
         return {"ranking": True, **score_building(gold, plan)}
     components = {
         "walls": _wall_f1(gold.walls, plan.walls),

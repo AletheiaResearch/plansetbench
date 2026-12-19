@@ -6,3 +6,8 @@ __pycache__/
 build/
 dist/
 jobs/
+private/
+packet.pdf
+packet.json
+!examples/bay-02/packet.pdf
+!verifier/bay-02/packet.json

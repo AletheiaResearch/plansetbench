@@ -2,9 +2,19 @@
 
 **Can a system reconstruct a building when the drawings disagree?** PlanSetBench scores editable CAD and a linked room matrix. It reports results separately for vision models, tool-using agents and full pipelines.
 
-[Run locally](#run-locally) · [Output contract](tasks/fold-01/instruction.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
+[Run locally](#run-locally) · [Private PDF intake](docs/packets.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
 
-## Fold 01 · Two floors, four sheets, one building
+## Bay 02 · Which plan governs?
+
+| Full 42 × 30 inch plot | Mirrored units, enlarged |
+| :---: | :---: |
+| [![Full guest wing sheet with dimension chains, plan, insets and notes](examples/bay-02/sheet.png)](examples/bay-02/sheet.png) | [![Mirrored baths, door swings, service chases and a finish revision cloud](examples/bay-02/detail.png)](examples/bay-02/detail.png) |
+
+The solver receives a [ten-page PDF](examples/bay-02/packet.pdf) and a [brief](verifier/bay-02/instruction.md). Two floors look nearly identical. A ceiling plan, a tiled mechanical underlay and a faded record print compete with the architectural plan. The lettering on the rotated plot consists of strokes, so searching for room numbers returns nothing.
+
+Recover the wall axes and 84 openings, then link 28 guest units to their issued uses and finishes. Four finishes changed after the schedule went out. The [packet workflow](docs/packets.md) keeps page selections, view boxes and scoring exclusions with the evaluator. The previews above never enter the solver directory.
+
+## Fold 01 · A controlled comparison across six formats
 
 | A101 · Plotted plan | A101 · Warped field copy |
 | :---: | :---: |
@@ -24,6 +34,9 @@ From the repository root, use Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 ```sh
 uv sync --locked --group author
 . .venv/bin/activate
+plansetbench packet verifier/bay-02 --out build/solver
+python authoring/bay_controls.py build/bay
+plansetbench compare --gold verifier/bay-02 build/bay/* > build/bay.json
 python authoring/controls.py build/runs
 plansetbench score --gold verifier/fold-01 build/runs/dash-is-door
 plansetbench compare --gold verifier/fold-01 build/runs/* > build/comparison.json
@@ -31,6 +44,13 @@ pytest -q
 ```
 
 These **saved-answer controls** start from the issued design and introduce specific mistakes. They check the scorer. They do not measure any model's ability to read the drawings.
+
+| Bay 02 control | Geometry | Opening types | Coordination | Score |
+| --- | ---: | ---: | ---: | ---: |
+| Issued design | 1.000 | 1.000 | 1.000 | **1.000000** |
+| Use the base finish schedule | 1.000 | 1.000 | 0.857 | **0.949914** |
+| Treat both sliding bath doors as swings | 1.000 | 0.661 | 1.000 | **0.870925** |
+| Submit level 04 instead of 05 | 0.000 | 0.000 | 0.000 | **0.000000** |
 
 | Fold 01 control | Geometry | Opening types | Coordination | Score |
 | --- | ---: | ---: | ---: | ---: |
@@ -46,9 +66,9 @@ These **saved-answer controls** start from the issued design and introduce speci
 
 ## Compare saved outputs
 
-Give each solver the [instruction](tasks/fold-01/instruction.md) and only its assigned sheets in a fresh workspace. Keep the checkout and reference answers on the evaluator machine. The [evaluation guide](docs/evaluation.md) covers run manifests, track rules, scoring tolerances, local Parquet and separate Harbor verification.
+Give each solver a fresh workspace with just the two staged files for Bay 02, or the [Fold 01 instruction](tasks/fold-01/instruction.md) and its assigned sheets. Keep the checkout and reference answers on the evaluator machine. The [evaluation guide](docs/evaluation.md) covers run manifests, track rules, scoring tolerances, local Parquet and separate Harbor verification.
 
-**v0.2.0 is a private synthetic pilot.** Fold 01 counts as one project across all six presentations. A project score requires all six runs. A blind comparison still needs independently reviewed, unseen buildings and real solver trials. The benchmark uses no client drawings or proprietary engine code.
+**v0.3.0 is a private pilot with two original synthetic projects.** Bay 02 counts once for the whole packet. Fold 01 counts once across all six presentations and needs all six runs for a project score. Only Fold 01 and the smoke test support Harbor and Parquet. Blind comparisons still need independently reviewed, unseen buildings and real solver trials. The benchmark uses no client drawings or proprietary engine code.
 
 ### Unranked smoke test
 

@@ -12,6 +12,8 @@ from .scoring import load_gold, score
 def compare(gold: Path, runs: list[Path]) -> dict:
     reference = load_gold(gold)
     ranking = isinstance(reference, Building)
+    packet = reference.packet if ranking else None
+    views = ("packet",) if packet else tuple(PRESENTATIONS)
     tracks = {}
     for run in runs:
         meta = json.loads((run / "run.json").read_text(encoding="utf-8"))
@@ -33,14 +35,16 @@ def compare(gold: Path, runs: list[Path]) -> dict:
             group[system] = score(reference, run)
             continue
         view = meta.get("presentation")
+        if packet and meta.get("input_sha256") != packet.digest:
+            raise ValueError("run does not match the verified PDF")
         entry = group.setdefault(system, {"presentations": {}, "project_score": None})
         results = entry["presentations"]
-        if not isinstance(view, str) or view not in PRESENTATIONS or view in results:
+        if view not in views or view in results:
             raise ValueError(f"{run}: unknown or repeated presentation")
         results[view] = score(reference, run)
-        if results.keys() == PRESENTATIONS.keys():
+        if len(results) == len(views):
             entry["project_score"] = round(
-                sum(results[k]["score"] for k in PRESENTATIONS) / len(PRESENTATIONS), 6
+                sum(results[k]["score"] for k in views) / len(views), 6
             )
     return {
         "version": VERSION,
@@ -63,6 +67,11 @@ def main():
         "compare", help="score saved runs grouped by track"
     )
     comparison.add_argument("runs", type=Path, nargs="+")
+    packet = commands.add_parser(
+        "packet", help="verify a local PDF case and optionally stage solver inputs"
+    )
+    packet.add_argument("case", type=Path, help="verifier case directory")
+    packet.add_argument("--out", type=Path, help="new solver directory")
     harbor = commands.add_parser(
         "harbor", help="export a Harbor task without running it"
     )
@@ -95,6 +104,16 @@ def main():
                 result = score(load_gold(args.gold), args.submission)
             case "compare":
                 result = compare(args.gold, args.runs)
+            case "packet":
+                reference = load_gold(args.case)
+                if not isinstance(reference, Building) or not reference.packet:
+                    raise ValueError("expected a case with packet.json")
+                if args.out:
+                    reference.packet.stage(args.out)
+                result = {
+                    "input_sha256": reference.packet.digest,
+                    "staged": bool(args.out),
+                }
             case "harbor":
                 result = export_harbor(
                     args.task, args.gold, args.out, args.replay, args.presentation

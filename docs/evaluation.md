@@ -1,10 +1,12 @@
-# Evaluating PlanSetBench v0.2.0
+# Evaluating PlanSetBench v0.3.0
 
 Run the [local example](../README.md#run-locally) first. For scoring, tests and Parquet alone, `uv sync --locked` suffices. Only the controls and drawing authoring tools need the `author` group. Use fresh output directories for each export.
 
 ## Compare saved runs
 
-Give a solver only the [instruction](../tasks/fold-01/instruction.md) and one complete set of four sheets. Keep all other presentations, caches, run directories, the checkout, the authoring tools and the gold answers out of reach. Reset state between presentations. Never give the solver a score to revise its submission.
+For Bay 02 or a rights-cleared private PDF, follow the [packet guide](packets.md). Packet runs use the same scoring and tracks below, with a single presentation and an input checksum. Packets stay out of Harbor and Parquet.
+
+For Fold 01, give a solver only the [instruction](../tasks/fold-01/instruction.md) and one complete set of four sheets. Keep all other presentations, caches, run directories, the checkout, the authoring tools and the gold answers out of reach. Reset state between presentations. Never give the solver a score to revise its submission.
 
 | Track | How the system produces `cad.json` and `rooms.csv` |
 | --- | --- |
@@ -18,7 +20,7 @@ Keep the input presentation, tool access, time and call limits fixed within each
 The evaluator adds `run.json` alongside the two files. The CLI trusts track and presentation declarations. Use a distinct `system` name per revision within each track.
 
 ```json
-{"version":"0.2.0","task_id":"fold-01","presentation":"warped","track":"agent","system":"reader@1"}
+{"version":"0.3.0","task_id":"fold-01","presentation":"warped","track":"agent","system":"reader@1"}
 ```
 
 ```sh
@@ -94,7 +96,7 @@ PY
 
 Each task row contains the instruction and named file bytes. The separate `build/parquet/verifier/data/test.parquet` stores one answer per project. Join on both `task_id` and `version` in a trusted evaluator. Write `cad_json` and `rooms_csv` to `cad.json` and `rooms.csv` under a directory named after the task for `--gold`. Keep the evaluator's dataset cache private.
 
-For a future **development** release, publish only the contents of `build/parquet/tasks/` under `AletheiaResearch/plansetbench` with a version tag. For example, `load_dataset("AletheiaResearch/plansetbench", revision="v0.2.0", data_files={"test": "warped/data/test.parquet"}, split="test")` would select one view. Pin the corresponding scorer and a separate private verifier store to the same version. The exporter uploads nothing. A public repository with all views is unsuitable for blind testing: the evaluator must isolate the assigned files and prevent access to alternate views.
+For a future **development** release, publish only the contents of `build/parquet/tasks/` under `AletheiaResearch/plansetbench` with a version tag. For example, `load_dataset("AletheiaResearch/plansetbench", revision="v0.3.0", data_files={"test": "warped/data/test.parquet"}, split="test")` would select one view. Pin the corresponding scorer and a separate private verifier store to the same version. The exporter uploads nothing. A public repository with all views is unsuitable for blind testing: the evaluator must isolate the assigned files and prevent access to alternate views.
 
 ## Reproduce and audit the inputs
 

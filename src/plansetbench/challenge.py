@@ -3,6 +3,10 @@
 from dataclasses import dataclass
 from decimal import Decimal
 from math import cos, dist, fsum, prod, radians
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .packet import Packet
 
 
 @dataclass
@@ -11,6 +15,7 @@ class Building:
     openings: list  # (level, kind, start, end)
     rooms: dict  # (level, local id) -> polygon
     rows: dict  # (level, local id) -> (number, name, finish, area)
+    packet: "Packet | None" = None  # only set by the verifier
 
 
 def area(ring):

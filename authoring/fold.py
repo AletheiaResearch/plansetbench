@@ -197,5 +197,5 @@ def write_gold(path, plans):
     with (path / "rooms.csv").open("w", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(["level", "room_id", "number", "name", "finish", "area_m2"])
-        for _, rows, _, _ in plans:
+        for _, rows, *_ in plans:
             writer.writerows(rows)

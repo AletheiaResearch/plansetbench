@@ -18,6 +18,12 @@ PRESENTATIONS = {
 }
 
 
+def _reject_packets(*directories):
+    for path in directories:
+        if path and ((path / "packet.json").exists() or (path / "packet.pdf").exists()):
+            raise ValueError("PDF packets are local only and cannot be exported")
+
+
 def _inputs(task, presentation):
     if presentation == "smoke":
         return [task / "plan.png"]
@@ -42,6 +48,7 @@ def export_harbor(
     replay: Path | None = None,
     presentation: str | None = None,
 ):
+    _reject_packets(task, gold, replay)
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", task.name) or task.name != gold.name:
         raise ValueError(
             "expected matching task and verifier IDs (lowercase letters, digits, hyphens)"
@@ -123,6 +130,7 @@ def export_parquet(tasks: Path, verifier: Path, out: Path):
     for instruction in sorted(tasks.glob("*/instruction.md")):
         task = instruction.parent
         gold = verifier / task.name
+        _reject_packets(task, gold)
         ranking = isinstance(scoring.load_gold(gold), challenge.Building)
         identity = {"task_id": task.name, "version": VERSION, "ranking": ranking}
         for presentation in PRESENTATIONS if ranking else ["smoke"]:

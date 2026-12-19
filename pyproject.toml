@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "plansetbench"
-version = "0.2.0"
+version = "0.3.0"
 description = "Offline architectural plan reconstruction and coordination benchmark"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -15,7 +15,8 @@ plansetbench = "plansetbench.__main__:main"
 
 [project.optional-dependencies]
 data = ["datasets>=4,<6", "pyarrow>=20"]
+packet = ["pypdf>=5"]
 
 [dependency-groups]
-dev = ["plansetbench[data]", "pytest>=8", "ruff>=0.11"]
+dev = ["plansetbench[data,packet]", "pytest>=8", "ruff>=0.11"]
 author = ["ezdxf>=1.4", "reportlab>=4", "pypdf>=5", "pypdfium2>=4", "pillow>=11", "numpy>=2", "shapely>=2", "opencv-python-headless>=4.10"]

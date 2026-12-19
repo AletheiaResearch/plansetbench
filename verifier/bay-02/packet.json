@@ -1,0 +1,99 @@
+{
+  "source": "../../examples/bay-02/packet.pdf",
+  "sha256": "396738b681fb03bc215f1747a12d126a27479ebab74e5417d39fa94442f390c1",
+  "rights": "original-synthetic",
+  "views": [
+    {
+      "page": 7,
+      "label": "guest floor 05",
+      "box": [
+        0.06,
+        0.43,
+        0.86,
+        0.89
+      ]
+    },
+    {
+      "page": 3,
+      "label": "bath details",
+      "box": [
+        0.04,
+        0.64,
+        0.69,
+        0.97
+      ]
+    },
+    {
+      "page": 5,
+      "label": "walls and openings",
+      "box": [
+        0.05,
+        0.04,
+        0.9,
+        0.96
+      ]
+    },
+    {
+      "page": 8,
+      "label": "base finishes",
+      "box": [
+        0.46,
+        0.07,
+        0.85,
+        0.48
+      ]
+    },
+    {
+      "page": 9,
+      "label": "revision",
+      "box": [
+        0.06,
+        0.18,
+        0.53,
+        0.39
+      ]
+    }
+  ],
+  "unscored": [
+    {
+      "level": "05",
+      "bounds_mm": [
+        28804,
+        -9100,
+        37033,
+        11000
+      ],
+      "reason": "service core"
+    },
+    {
+      "level": "05",
+      "bounds_mm": [
+        -4700,
+        -500,
+        0,
+        6500
+      ],
+      "reason": "west stair"
+    },
+    {
+      "level": "05",
+      "bounds_mm": [
+        65837,
+        -500,
+        71000,
+        6500
+      ],
+      "reason": "east stair"
+    },
+    {
+      "level": "05",
+      "bounds_mm": [
+        0,
+        0,
+        65837,
+        1829
+      ],
+      "reason": "circulation"
+    }
+  ]
+}
