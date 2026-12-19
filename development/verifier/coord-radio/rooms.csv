@@ -1,0 +1,12 @@
+level,room_id,number,name,finish,area_m2
+01,R77,0147,Foyer,RS3,33.00
+01,R65,0153,Greenroom,RS3,33.00
+01,R71,0122,Booth,WD1,15.12
+01,R32,0177,Live,CT2,32.40
+01,R83,0166,Gallery,TX9,34.00
+01,R17,0132,Control,CT2,17.28
+01,R91,0160,Records room,WD1,15.12
+01,R33,0159,Record,TX9,32.40
+01,R18,0182,Edit,CT2,30.00
+01,R26,0126,News,TX9,30.00
+01,R80,0129,Booth,CT2,17.28

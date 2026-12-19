@@ -1,0 +1,13 @@
+level,room_id,number,name,finish,area_m2
+01,R19,0180,Lobby,CT2,39.36
+01,R81,0154,Records room,ES6,27.84
+01,R96,0172,Reading,CT2,33.80
+01,R40,0135,Store,CT2,12.96
+01,R80,0162,Desk,CT2,46.40
+01,R77,0148,Reference,ES6,26.00
+01,R76,0112,Files,RS3,5.40
+01,R39,0115,Gallery,RS3,47.24
+01,R46,0142,Carrels,CP7,29.64
+01,R62,0186,Study,ES6,19.36
+01,R35,0194,Study,ES6,16.72
+01,R67,0120,Stacks,CP7,25.52

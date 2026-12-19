@@ -1,0 +1,12 @@
+level,room_id,number,name,finish,area_m2
+01,R58,0189,Play,TX9,32.76
+01,R21,0118,Reception,CT2,34.32
+01,R87,0167,Play,WD1,33.54
+01,R53,0134,Sleep,TX9,33.54
+01,R26,0153,Pantry,CT2,23.56
+01,R55,0198,Hall,CT2,70.20
+01,R44,0127,Kitchen,TX9,26.04
+01,R34,0147,Records room,TX9,31.92
+01,R54,0117,Play,CT2,33.44
+01,R37,0158,Sleep,TX9,32.68
+01,R56,0182,Quiet,TX9,32.68

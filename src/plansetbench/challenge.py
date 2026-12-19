@@ -16,6 +16,7 @@ class Building:
     rooms: dict  # (level, local id) -> polygon
     rows: dict  # (level, local id) -> (number, name, finish, area)
     packet: "Packet | None" = None  # only set by the verifier
+    issue: dict | None = None  # digests for an authored development issue
 
 
 def area(ring):

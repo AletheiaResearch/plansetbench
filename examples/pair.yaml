@@ -1,0 +1,12 @@
+# Discovery only. Both agents do nothing. Use a private copy for real adapters.
+datasets:
+  - path: build/ranked
+environment:
+  type: docker
+agents:
+  - name: nop
+    model_name: local/reader-check
+    skip_model_parsing: true
+  - name: nop
+    model_name: local/pipeline-check
+    skip_model_parsing: true

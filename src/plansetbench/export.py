@@ -1,10 +1,12 @@
 """Local exports. Only allow-listed files cross the solver boundary."""
 
+import csv
 import hashlib
 import json
 import re
 import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from . import VERSION, challenge, scoring
 
@@ -24,7 +26,16 @@ def _reject_packets(*directories):
             raise ValueError("PDF packets are local only and cannot be exported")
 
 
-def _inputs(task, presentation):
+def _inputs(task, presentation, reference):
+    if presentation == "development":
+        for name, digest in reference.issue.items():
+            path = task / name
+            if (
+                path.is_symlink()
+                or hashlib.sha256(path.read_bytes()).hexdigest() != digest
+            ):
+                raise ValueError(f"unverified development input: {path}")
+        return [task / "issue.pdf"]
     if presentation == "smoke":
         return [task / "plan.png"]
     inventory = json.loads((task / "inputs.json").read_text())
@@ -53,13 +64,18 @@ def export_harbor(
         raise ValueError(
             "expected matching task and verifier IDs (lowercase letters, digits, hyphens)"
         )
-    ranking = isinstance(scoring.load_gold(gold), challenge.Building)
-    if ranking and presentation not in PRESENTATIONS:
+    reference = scoring.load_gold(gold)
+    ranking = isinstance(reference, challenge.Building)
+    issue = ranking and reference.issue
+    if ranking and not issue and presentation not in PRESENTATIONS:
         raise ValueError("choose one challenge --presentation")
-    if not ranking and presentation is not None:
-        raise ValueError("the smoke test has no alternate presentations")
-    files = _inputs(task, presentation or "smoke")
-    root = out / (f"{task.name}-{presentation}" if ranking else task.name)
+    if (not ranking or issue) and presentation is not None:
+        raise ValueError("this task has no alternate presentations")
+    presentation = presentation or ("development" if issue else "smoke")
+    files = _inputs(task, presentation, reference)
+    root = out / (
+        f"{task.name}-{presentation}" if presentation in PRESENTATIONS else task.name
+    )
     root.mkdir(parents=True)
     (root / "task.toml").write_text(f'''schema_version = "1.4"
 
@@ -69,7 +85,7 @@ version = "{VERSION}"
 
 [metadata]
 project_id = "{task.name}"
-presentation = "{presentation or "smoke"}"
+presentation = "{presentation}"
 ranking = {str(ranking).lower()}
 
 [verifier]
@@ -97,6 +113,8 @@ timeout_sec = 3600
     (tests / "__init__.py").touch()
     shutil.copyfile(challenge.__file__, tests / "challenge.py")
     shutil.copyfile(scoring.__file__, tests / "scoring.py")
+    if issue:
+        shutil.copyfile(gold / "issue.json", tests / "gold/issue.json")
     for name in ("cad.json", "rooms.csv"):
         shutil.copyfile(gold / name, tests / "gold" / name)
     (tests / "test.sh").write_text(
@@ -119,6 +137,43 @@ timeout_sec = 3600
     return {"exported": str(root), "oracle_replay": replay is not None}
 
 
+def export_ranked(out: Path):
+    # Only explicit project IDs. Never discover inputs by walking the verifier tree.
+    dev = Path("development")
+    with (dev / "inventory.csv").open() as f:
+        ids = [row["task_id"] for row in csv.DictReader(f)]
+    if (
+        not ids
+        or len(set(ids)) != len(ids)
+        or any(
+            not re.fullmatch(r"(swiss|coord|space)-[a-z0-9-]+", name) for name in ids
+        )
+    ):
+        raise ValueError("invalid development inventory")
+    if out.exists():
+        raise ValueError("choose a new Harbor dataset directory")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as stage:
+        for view in PRESENTATIONS:
+            export_harbor(
+                Path("tasks/fold-01"),
+                Path("verifier/fold-01"),
+                Path(stage),
+                presentation=view,
+            )
+        for name in ids:
+            gold = dev / "verifier" / name
+            if not (gold / "issue.json").is_file():
+                raise ValueError(f"missing development issue for {name}")
+            export_harbor(dev / "tasks" / name, gold, Path(stage))
+        Path(stage).rename(out)
+    return {
+        "exported": str(out),
+        "ranking_projects": 1 + len(ids),
+        "trials": len(PRESENTATIONS) + len(ids),
+    }
+
+
 def export_parquet(tasks: Path, verifier: Path, out: Path):
     try:
         import pyarrow as pa
@@ -131,10 +186,13 @@ def export_parquet(tasks: Path, verifier: Path, out: Path):
         task = instruction.parent
         gold = verifier / task.name
         _reject_packets(task, gold)
-        ranking = isinstance(scoring.load_gold(gold), challenge.Building)
+        reference = scoring.load_gold(gold)
+        ranking = isinstance(reference, challenge.Building)
+        issue = ranking and reference.issue
         identity = {"task_id": task.name, "version": VERSION, "ranking": ranking}
-        for presentation in PRESENTATIONS if ranking else ["smoke"]:
-            paths = _inputs(task, presentation)
+        views = ["development"] if issue else PRESENTATIONS if ranking else ["smoke"]
+        for presentation in views:
+            paths = _inputs(task, presentation, reference)
             inputs.setdefault(f"tasks/{presentation}", []).append(
                 {
                     **identity,
@@ -152,13 +210,18 @@ def export_parquet(tasks: Path, verifier: Path, out: Path):
                 "rooms_csv": (gold / "rooms.csv").read_text(encoding="utf-8"),
             }
         )
+        if issue:
+            answers[-1]["issue_json"] = (gold / "issue.json").read_text()
     if not inputs:
         raise ValueError(f"no tasks found in {tasks}")
+    if "tasks/development" in inputs and len(inputs) != 1:
+        raise ValueError("export development issues separately from release tasks")
     out.mkdir(parents=True)
+    split = "dev" if "tasks/development" in inputs else "test"
     for name, rows in {**inputs, "verifier": answers}.items():
         data = out / name / "data"
         data.mkdir(parents=True)
-        pq.write_table(pa.Table.from_pylist(rows), data / "test.parquet")
+        pq.write_table(pa.Table.from_pylist(rows), data / f"{split}.parquet")
     return {
         "exported": str(out),
         "version": VERSION,

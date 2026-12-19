@@ -1,0 +1,12 @@
+level,room_id,number,name,finish,area_m2
+01,R94,0121,Foyer,CT2,27.36
+01,R67,0182,Print,WD1,20.64
+01,R78,0116,Edit,CT2,22.08
+01,R19,0174,Casting,TX9,28.08
+01,R21,0147,Records room,TX9,51.90
+01,R61,0130,Prep,TX9,23.40
+01,R43,0194,Kiln,TX9,19.11
+01,R18,0132,Studio,WD1,34.20
+01,R74,0136,Studio,TX9,48.64
+01,R65,0169,Framing,CP7,26.46
+01,R81,0154,Store,CP7,18.13

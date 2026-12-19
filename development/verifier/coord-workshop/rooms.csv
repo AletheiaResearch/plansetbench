@@ -1,0 +1,12 @@
+level,room_id,number,name,finish,area_m2
+01,R27,0166,Tools,RS3,26.68
+01,R62,0177,Receiving,CT2,64.80
+01,R92,0137,Assembly,WD1,52.00
+01,R63,0170,Fabrication,CP7,57.60
+01,R70,0197,Store,RF4,19.72
+01,R82,0123,Aisle,RS3,65.60
+01,R60,0169,Packing,CT2,16.80
+01,R42,0120,Dispatch,WD1,36.10
+01,R13,0134,Records room,CP7,24.50
+01,R59,0186,Paint,WD1,21.50
+01,R17,0147,Cutting,RF4,32.00

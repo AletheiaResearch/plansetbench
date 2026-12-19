@@ -48,6 +48,8 @@ The [contract](../tasks/fold-01/instruction.md) limits each file to 1 MiB. Missi
 
 ## Harbor
 
+For all eligible projects in one job, see [the ranked dataset and paired dry run](development.md#export-one-harbor-dataset). The commands below cover individual release tasks.
+
 **Export only.** This writes a trusted runner bundle without starting Harbor or Docker. The pytest export checks also stop at this boundary.
 
 ```sh

@@ -5,15 +5,18 @@ from pathlib import Path
 
 from . import VERSION
 from .challenge import Building
-from .export import PRESENTATIONS, export_harbor, export_parquet
+from .export import PRESENTATIONS, export_harbor, export_parquet, export_ranked
 from .scoring import load_gold, score
 
 
 def compare(gold: Path, runs: list[Path]) -> dict:
     reference = load_gold(gold)
-    ranking = isinstance(reference, Building)
-    packet = reference.packet if ranking else None
-    views = ("packet",) if packet else tuple(PRESENTATIONS)
+    building = isinstance(reference, Building)
+    packet = reference.packet if building else None
+    issue = reference.issue if building else None
+    views = (
+        ("packet",) if packet else ("development",) if issue else tuple(PRESENTATIONS)
+    )
     tracks = {}
     for run in runs:
         meta = json.loads((run / "run.json").read_text(encoding="utf-8"))
@@ -29,13 +32,14 @@ def compare(gold: Path, runs: list[Path]) -> dict:
         group = tracks.setdefault(track, {})
         if not isinstance(system, str) or not system.strip():
             raise ValueError(f"{run}: missing system name")
-        if not ranking:
+        if not building:
             if system in group or meta.get("presentation", "smoke") != "smoke":
                 raise ValueError(f"{run}: expected one smoke submission per system")
             group[system] = score(reference, run)
             continue
         view = meta.get("presentation")
-        if packet and meta.get("input_sha256") != packet.digest:
+        digest = packet.digest if packet else issue["issue.pdf"] if issue else None
+        if digest and meta.get("input_sha256") != digest:
             raise ValueError("run does not match the verified PDF")
         entry = group.setdefault(system, {"presentations": {}, "project_score": None})
         results = entry["presentations"]
@@ -49,7 +53,7 @@ def compare(gold: Path, runs: list[Path]) -> dict:
     return {
         "version": VERSION,
         "task_id": gold.name,
-        "ranking_projects": int(ranking),
+        "ranking_projects": int(building),
         "tracks": tracks,
     }
 
@@ -92,7 +96,10 @@ def main():
     )
     parquet.add_argument("--tasks", type=Path, default=Path("tasks"))
     parquet.add_argument("--verifier", type=Path, default=Path("verifier"))
-    for command in (harbor, parquet):
+    ranked = commands.add_parser(
+        "ranked", help="export Fold and the development issues as one Harbor dataset"
+    )
+    for command in (harbor, parquet, ranked):
         command.add_argument(
             "--out", type=Path, required=True, help="export destination"
         )
@@ -120,6 +127,8 @@ def main():
                 )
             case "parquet":
                 result = export_parquet(args.tasks, args.verifier, args.out)
+            case "ranked":
+                result = export_ranked(args.out)
     except (OSError, ValueError, csv.Error, ImportError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2, sort_keys=True))

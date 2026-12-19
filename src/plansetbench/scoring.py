@@ -221,6 +221,16 @@ def load_gold(directory: Path) -> Plan | Building:
         packet = read_packet(directory, {key[0] for key in gold.rooms})
         gold = packet.scored(gold)
         gold.packet = packet
+    elif (directory / "issue.json").exists():
+        if not isinstance(gold, Building):
+            raise ValueError("development issues require the building contract")
+        gold.issue = json.loads(_read(directory / "issue.json"))
+        _fields(gold.issue, "instruction.md", "issue.pdf")
+        if not all(
+            isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v)
+            for v in gold.issue.values()
+        ):
+            raise ValueError("invalid development issue digest")
     if isinstance(gold, Building) and (
         not gold.rooms or gold.rooms.keys() != gold.rows.keys()
     ):

@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import json
 import shutil
@@ -371,3 +372,152 @@ def test_packet_run_matches_only_its_verified_input(tmp_path):
         (run / "run.json").write_text(json.dumps(meta | bad))
         with pytest.raises(subprocess.CalledProcessError):
             cli(*args)
+
+
+DEV = ROOT / "development"
+
+
+def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
+    out = tmp_path / "ranked"
+    report = json.loads(cli("ranked", "--out", out))
+    assert (report["ranking_projects"], report["trials"]) == (25, 30)
+    expected = {p.name for p in (DEV / "tasks").iterdir()}
+    assert {p.name for p in out.iterdir()} == expected | {f"fold-01-{v}" for v in VIEWS}
+    for path in out.iterdir():
+        config = tomllib.loads((path / "task.toml").read_text())
+        assert config["metadata"]["ranking"]
+        assert config["verifier"]["environment_mode"] == "separate"
+        assert not (path / "solution").exists()
+        if path.name in expected:
+            assert config["metadata"]["presentation"] == "development"
+            env = path / "environment"
+            assert {p.name for p in env.iterdir()} == {
+                "issue.pdf",
+                "Dockerfile",
+                "docker-compose.yaml",
+            }
+            assert (env / "issue.pdf").read_bytes() == (
+                DEV / "tasks" / path.name / "issue.pdf"
+            ).read_bytes()
+            assert {p.name for p in (path / "tests/gold").iterdir()} == {
+                "issue.json",
+                "rooms.csv",
+                "cad.json",
+            }
+    with pytest.raises(subprocess.CalledProcessError):
+        cli("ranked", "--out", out)
+
+
+def test_development_parquet_round_trip(tmp_path):
+    from datasets import load_dataset
+
+    out = tmp_path / "export"
+    cli(
+        "parquet",
+        "--tasks",
+        DEV / "tasks",
+        "--verifier",
+        DEV / "verifier",
+        "--out",
+        out,
+    )
+
+    def rows(path):
+        data = load_dataset(
+            "parquet",
+            data_files={"dev": str(out / path / "data/dev.parquet")},
+            split="dev",
+            cache_dir=str(tmp_path / "cache"),
+        )
+        assert len(data) == 24
+        return {row["task_id"]: row for row in data}
+
+    inputs, answers = rows("tasks/development"), rows("verifier")
+    assert (
+        inputs.keys() == answers.keys() == {t.name for t in (DEV / "tasks").iterdir()}
+    )
+    for name, row in inputs.items():
+        task = DEV / "tasks" / name
+        assert set(row) == {
+            "version",
+            "ranking",
+            "task_id",
+            "presentation",
+            "instruction",
+            "files",
+        }
+        assert row["presentation"] == "development"
+        assert row["files"] == [
+            {"name": "issue.pdf", "content": (task / "issue.pdf").read_bytes()}
+        ]
+        assert row["instruction"] == (task / "instruction.md").read_text()
+        pdf = PdfReader(task / "issue.pdf")
+        assert not pdf.attachments and len(pdf.pages) == 5
+        assert sorted(len(page.images) for page in pdf.pages) == [0, 0, 0, 0, 1]
+        for field in ("cad_json", "rooms_csv", "issue_json"):
+            assert (
+                answers[name][field]
+                == (DEV / "verifier" / name / field.replace("_", ".")).read_text()
+            )
+
+
+@pytest.mark.parametrize("file", ["instruction.md", "issue.pdf", "packet.json"])
+def test_development_export_rejects_changed_or_private_inputs(tmp_path, file):
+    name = "coord-clinic"
+    task = shutil.copytree(DEV / "tasks" / name, tmp_path / "tasks" / name)
+    (task / file).write_bytes(b"unreviewed")
+    for args in [
+        ("harbor", task, "--gold", DEV / "verifier" / name),
+        ("parquet", "--tasks", task.parent, "--verifier", DEV / "verifier"),
+    ]:
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            cli(*args, "--out", tmp_path / "out")
+        assert error.value.returncode == 2 and not (tmp_path / "out").exists()
+
+
+def test_development_cases_score_independently(tmp_path):
+    runs = tmp_path / "runs"
+    subprocess.run(
+        [sys.executable, ROOT / "authoring/dev_controls.py", runs], check=True
+    )
+    with (DEV / "inventory.csv").open() as f:
+        inventory = list(csv.DictReader(f))
+    assert len(inventory) == 24
+    swiss = [r for r in inventory if r["task_id"].startswith("swiss-")]
+    for field in ("site_id", "building_id", "plan_id", "floor_id"):
+        assert len({int(row[field]) for row in swiss}) == len(swiss) == 8
+    shapes = set()
+    for row in inventory:
+        name = row["task_id"]
+        gold = DEV / "verifier" / name
+        (floor,) = json.loads((gold / "cad.json").read_text())["floors"]
+        shapes.add(tuple(sorted(tuple(w) for w in floor["walls"])))
+        for key in ("rooms", "walls", "openings"):
+            assert len(floor[key]) == int(row[key])
+        result = json.loads(cli("compare", "--gold", gold, *(runs / name).iterdir()))
+        controls = result["tracks"]["control"]
+        assert controls.pop("correct")["project_score"] == 1
+        assert len(controls) == 2
+        for case, entry in controls.items():
+            assert 0 < entry["project_score"] < 1
+            detail = entry["presentations"]["development"]
+            if case == "tender":
+                assert detail["by_field"]["finish"] < 1 and detail["geometry"] == 1
+            elif case == "false-doors":
+                assert detail["by_kind"]["cased"] == 0 and detail["coordination"] == 1
+            elif case == "wrong-room":
+                assert detail["by_field"]["number"] == round(
+                    1 - 2 / int(row["rooms"]), 6
+                )
+            else:
+                assert detail["by_tolerance"]["35mm"]["rooms"] == 0
+                assert detail["by_tolerance"]["120mm"]["rooms"] == 1
+    assert len(shapes) == 24
+    run = runs / "swiss-hinge/correct"
+    (run / "run.json").write_text(
+        json.dumps(
+            json.loads((run / "run.json").read_text()) | {"input_sha256": "0" * 64}
+        )
+    )
+    with pytest.raises(subprocess.CalledProcessError):
+        cli("compare", "--gold", DEV / "verifier/swiss-hinge", run)

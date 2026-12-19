@@ -1,0 +1,25 @@
+task_id,walls,openings,rooms,change_scope,site_id,building_id,plan_id,floor_id
+swiss-oblique-pair,62,28,15,Baths and exterior rooms including loggias and balconies,210,399,1054,1588
+swiss-three-loggias,86,35,18,Baths and exterior rooms including loggias and balconies,19,249,563,970
+swiss-offset-blocks,106,35,22,Baths and exterior rooms including loggias and balconies,1067,2190,6096,9992
+swiss-hinge,112,44,26,Baths and exterior rooms including loggias and balconies,1104,2244,6255,10290
+swiss-splayed-end,76,32,17,Baths and exterior rooms including loggias and balconies,11271,17092,38994,45254
+swiss-wet-cores,108,38,26,Baths and exterior rooms including loggias and balconies,11279,17186,39293,45747
+swiss-stepped-pair,76,31,18,Baths and exterior rooms including loggias and balconies,208,397,1048,1580
+swiss-elbow,110,47,23,Baths and exterior rooms including loggias and balconies,317,647,1797,2743
+coord-clinic,82,38,13,All details using a coved base,,,,
+coord-archives,63,31,10,Every B1 build-up except metal skirting,,,,
+coord-atelier,62,28,11,Any reveal joint or metal base,,,,
+coord-canteen,69,32,11,All flush joints except timber base,,,,
+coord-radio,62,28,11,Replace both rebated threshold assemblies,,,,
+coord-nursery,74,36,11,All timber bases plus build-up B3,,,,
+coord-workshop,70,33,11,Metal skirting where the joint is not rebated,,,,
+coord-library,63,27,12,All B2 build-ups regardless of joint,,,,
+space-fan,62,30,12,Four or more interior crossings from entry by shortest route,,,,
+space-courtyard,75,35,12,Any window onto the enclosed open court,,,,
+space-sawtooth,73,33,12,Any window oblique to both survey axes,,,,
+space-dogleg,74,33,12,Direct passages into at least three different rooms,,,,
+space-lantern,61,25,13,Unreachable from entry with all sliding leaves locked,,,,
+space-terraces,80,35,11,Two or more separate glazed window assemblies,,,,
+space-trapezoid,68,34,12,Axis area above 32 square metres,,,,
+space-switchback,84,35,15,Shortest route from entry to R20 inclusive,,,,

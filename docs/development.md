@@ -1,0 +1,92 @@
+# One Harbor job covers 25 projects
+
+The local [inventory](../development/inventory.csv) adds 24 projects. Each has **one five-sheet PDF**, a solver brief and separate reference CAD and room matrix. Each PDF has four vector sheets and one flattened field copy with skew, shading, a crease and compression. The field copy carries a required schedule or detail. This is a development comparison, not a blind leaderboard.
+
+| Group | Projects | Trials per system | What the solver must resolve |
+| --- | ---: | ---: | --- |
+| Swiss | 8 | 8 | Real residential geometry, including oblique walls, shared partitions, bath cores and net floor limits independent of nominal widths |
+| Coordination | 8 | 8 | Follow detail references to assemblies, bases and joints. Apply field changes to the right room keys despite stale numbers and uses. |
+| Spatial | 8 | 8 | Register rotated or reflected grids. Derive finishes from circulation, disconnected rooms, glazing, orientation or measured area. |
+| Fold 01 | 1 | 6 | Recover one two-level design independently from each presentation. |
+
+Bay 02 is a separate, local-only project. It and all private [packets](packets.md) stay outside Harbor and Parquet. Sheet 001 is an unranked smoke test. The collection contains **26 projects including Bay 02**, of which 25 are eligible for this job. Eight come from distinct real sites. The 16 new synthetic layouts have different envelopes or partition networks but share a plotting system. Do not treat shared templates as independently sampled real buildings.
+
+## Export one Harbor dataset
+
+From the checkout root after [setup](../README.md#run-locally), use a fresh destination. Cache Harbor 0.30.0 first if working offline. The export creates one direct child per trial. Each includes the trusted verifier, so **never mount the dataset root in the solver**. Harbor stages only the assigned input files in `/app`, supplies the brief separately and runs the verifier in a separate environment. The solver writes `cad.json` and `rooms.csv` to `/logs/artifacts/`.
+
+```sh
+plansetbench ranked --out build/ranked
+export HARBOR_TELEMETRY=0 LITELLM_LOCAL_MODEL_COST_MAP=True
+uvx --offline --from harbor==0.30.0 harbor run -e docker -a nop -p build/ranked -n 2 --dry-run
+uvx --offline --from harbor==0.30.0 harbor run -c examples/pair.yaml -n 2 --dry-run
+```
+
+Expect **30 trials** with one agent and **60 trials** in the [two-agent job](../examples/pair.yaml). Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
+
+For Neon versus Spark, make a private copy of the YAML. Replace each `nop` entry with the appropriate installed Harbor agent or `import_path: package.module:Class` and its real settings. Use the same inputs, fresh isolated state for each trial and record budgets and adapter versions. Check the private config with `--dry-run` before authorizing a live job. The checkout includes no Neon or Spark adapter, inference access or CAD converter in the solver image. The base container has Python and no network. Use only authorized adapters that respect that boundary and cannot read task roots, host references or other trials. Never connect private packets to remote inference.
+
+Keep the [tracks](evaluation.md#compare-saved-runs) separate: direct vision, tool-using agent and full pipeline. For each system average the six Fold scores **first**, then average that project score with the 24 single-issue scores. Harbor's raw per-trial mean gives Fold six votes. Report missing trials explicitly and withhold the complete average until every trial is accounted for. A submitted but invalid deliverable scores zero. A failed runner requires investigation.
+
+## Check scores without inference
+
+Give an offline solver only `instruction.md` and `issue.pdf` from a single task directory. Keep the inventory, authoring tools, controls and verifier tree on the evaluator. For comparison, place `run.json` next to the returned files. Use the [run format](evaluation.md#compare-saved-runs) with `version` set to the scorer version `0.3.0`, `presentation` set to `development`, and `input_sha256` set to the lowercase SHA-256 of that PDF. The evaluator checks the digest against `issue.json`.
+
+```sh
+python authoring/dev_controls.py build/controls
+plansetbench compare --gold development/verifier/coord-clinic build/controls/coord-clinic/*
+for case in build/controls/*; do
+  plansetbench compare --gold "development/verifier/${case##*/}" "$case"/* > "$case.json"
+done
+```
+
+Clinic gives **1.000000** for the issued submission, **0.813551** for the tender schedule and **0.899289** for calling the cased openings doors. Each new project has a correct replay, a tender replay and a targeted mistake. Swiss swaps two room numbers, coordination misclassifies cased openings and spatial shifts the whole drawing 80 mm east. These are verifier controls, not solver results.
+
+**Actual Harbor execution** needs Docker, Compose, Buildx and the cached [base image](evaluation.md#harbor). The following builds a separate, evaluator-only replay dataset. The `solution` directories contain answers. Never reuse this dataset for model trials.
+
+```sh
+set -e
+for task in development/tasks/*; do
+  gold="development/verifier/${task##*/}"
+  plansetbench harbor "$task" --gold "$gold" --out build/oracles --replay "$gold"
+done
+for view in vector dxf dwg raster scan warped; do
+  plansetbench harbor tasks/fold-01 --gold verifier/fold-01 --presentation "$view" \
+    --out build/oracles --replay verifier/fold-01
+done
+uvx --offline --from harbor==0.30.0 harbor run -e docker -a oracle -p build/oracles \
+  -n 4 --jobs-dir build/jobs --job-name dev-replay --no-stream
+```
+
+Expect 30 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
+
+## Load the development split offline
+
+The default release export is unchanged. Select the development roots explicitly. No uploader runs.
+
+```sh
+plansetbench parquet --tasks development/tasks --verifier development/verifier --out build/dev
+HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 python - <<'PY'
+from datasets import load_dataset
+path = 'build/dev/tasks/development/data/dev.parquet'
+rows = load_dataset('parquet', data_files={'dev': path}, split='dev')
+assert len(rows) == len(set(rows['task_id'])) == 24
+print(rows[0]['task_id'], rows[0]['files'][0]['name'])
+PY
+```
+
+Only the instruction and `files` for the assigned row go to the solver. Keep `build/dev/verifier/data/dev.parquet` private. Restore `cad_json`, `rooms_csv` and `issue_json` to `cad.json`, `rooms.csv` and `issue.json` under the task ID for offline verification. Neither the exclusion list nor the source ID inventory enters either Parquet file.
+
+## Provenance and limitations
+
+The Swiss inputs adapt [Swiss Dwellings v3.0.0](https://doi.org/10.5281/zenodo.7788422) by Matthias Standfest, Michael Franzen, Yvonne Schröder, Luis Gonzalez Medina, Yarilo Villanueva Hernandez, Jan Hendrik Buck, Yen-Ling Tan, Milena Niedzwiecka and Rachele Colmegna (Archilyse AG), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep this credit with the adaptations, including derivative answers. The repository's software license does not replace the source attribution requirement.
+
+The [converter](../authoring/swiss.py) verifies Zenodo's archive checksum and reads only `geometries.csv`. The [inventory](../development/inventory.csv) records site, building, plan and floor. The eight selected floors share **zero site, building, plan or floor IDs** with the 48 known pilot and transfer groups. The private exclusion CSV remains outside Git and the datasets. Rebuilds require the archive and the local exclusion CSV, with columns `site_id,building_id,floor_id,plan_id`. The build rejects overlaps in each column separately.
+
+```sh
+python authoring/development.py "$SWISS_ARCHIVE" "$LOCAL_EXCLUSIONS"
+```
+
+This overwrites the development examples and references. Use the stored PDFs for comparisons. The conversion shifts site-local metres to floor-local millimetres, deduplicates repeated objects, and fits wall and opening axes to oriented rectangles. It normalizes widths to 120, 200 or 300 mm, clips walls at opening polygons and omits stubby piers, short fragments and railings. Residential net outlines exclude shafts and simplify at 10 mm. The plotted wall caps, schematic swings and fixture symbols are approximations. Level, room keys, numbers, finishes, drawing sets and changes are authored. **These are generated plots of real geometry, not scans of real buildings.** No location tables or geolocation are used.
+
+The other layouts, sheets, rules and answers are original. [AEC-Bench](https://github.com/nomic-ai/aec-bench) inspired drawing navigation and cross-reference tracing, extended here to stale schedules. [ArchSIBench](https://arxiv.org/abs/2605.20837) inspired spatial reasoning and route analysis. Neither supplied files, questions or answers. Matching the known exclusions cannot rule out unknown pretraining, public-source overlap or other pipeline exposure. Keep this set local and label any results as development measurements pending independent review and training-overlap checks.

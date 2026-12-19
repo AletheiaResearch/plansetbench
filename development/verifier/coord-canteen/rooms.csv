@@ -1,0 +1,12 @@
+level,room_id,number,name,finish,area_m2
+01,R85,0127,Dry,WD1,27.72
+01,R89,0187,Cold,CP7,13.64
+01,R50,0111,Dining,WD1,67.20
+01,R59,0159,Dining,TX9,57.12
+01,R54,0137,Wash,RS3,16.40
+01,R83,0139,Records room,CP7,21.20
+01,R40,0170,Servery,CT2,50.96
+01,R30,0160,Kitchen,RS3,51.12
+01,R87,0114,Staff,TX9,26.88
+01,R95,0126,Bakery,WD1,24.08
+01,R48,0168,Delivery,CT2,27.44

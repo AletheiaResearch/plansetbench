@@ -4,6 +4,12 @@
 
 [Run locally](#run-locally) · [Private PDF intake](docs/packets.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
 
+## Local development set · 24 new projects
+
+The [inventory](development/inventory.csv) covers eight Swiss Dwellings floors, eight original coordination sets and eight original spatial challenges. The Swiss plots adapt real geometry under CC BY 4.0. All five-sheet issues are generated. Try [Hinge](development/tasks/swiss-hinge/issue.pdf), [Clinic](development/tasks/coord-clinic/issue.pdf) or [Fan](development/tasks/space-fan/issue.pdf).
+
+After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports **30 Harbor tasks for 25 projects**: these 24 PDFs plus six presentations of Fold 01. See the [development guide](docs/development.md) for paired discovery, scoring, provenance and limitations. This collection is local and separate from the public v0.3.0 solver data. It is development material, not a blind test.
+
 ## Bay 02 · Which plan governs?
 
 | Full 42 × 30 inch plot | Mirrored units, enlarged |
@@ -68,7 +74,7 @@ These **saved-answer controls** start from the issued design and introduce speci
 
 Give each solver a fresh workspace with just the two staged files for Bay 02, or the [Fold 01 instruction](tasks/fold-01/instruction.md) and its assigned sheets. Keep the checkout and reference answers on the evaluator machine. The [evaluation guide](docs/evaluation.md) covers run manifests, track rules, scoring tolerances, local Parquet and separate Harbor verification.
 
-**v0.3.0 is a private pilot with two original synthetic projects.** Bay 02 counts once for the whole packet. Fold 01 counts once across all six presentations and needs all six runs for a project score. Only Fold 01 and the smoke test support Harbor and Parquet. Blind comparisons still need independently reviewed, unseen buildings and real solver trials. The benchmark uses no client drawings or proprietary engine code.
+**The v0.3.0 release has two original synthetic projects.** Bay 02 counts once for the whole packet and stays local. Fold 01 counts once across all six presentations and needs all six runs for a project score. The default Parquet export still covers just Fold 01 and the smoke test. Blind comparisons need independently reviewed, unseen buildings and real solver trials. The benchmark uses no client drawings or proprietary engine code.
 
 ### Unranked smoke test
 

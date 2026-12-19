@@ -1,0 +1,11 @@
+level,room_id,number,name,finish,area_m2
+01,R26,0113,Intake,RS3,29.44
+01,R22,0131,Stacks,CT2,31.02
+01,R12,0116,Stacks,WD1,29.70
+01,R82,0120,Sorting,CT2,37.76
+01,R74,0194,Spine,WD1,46.80
+01,R15,0144,Passage,WD1,53.72
+01,R87,0197,Study,RS3,31.36
+01,R97,0115,Map vault,TX9,31.92
+01,R84,0124,Records,CP7,25.20
+01,R27,0176,Repair,TX9,32.64
