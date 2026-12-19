@@ -16,7 +16,21 @@ class Building:
     rooms: dict  # (level, local id) -> polygon
     rows: dict  # (level, local id) -> (number, name, finish, area)
     packet: "Packet | None" = None  # only set by the verifier
-    issue: dict | None = None  # digests for an authored development issue
+    issue: dict | None = (
+        None  # trusted digests for single-presentation development tasks
+    )
+
+    @property
+    def archival(self):
+        return isinstance(self.issue, dict) and "sheet.png" in self.issue
+
+    @property
+    def issue_file(self):
+        return "sheet.png" if self.archival else "issue.pdf"
+
+    @property
+    def issue_view(self):
+        return "archive" if self.archival else "development"
 
 
 def area(ring):
@@ -50,13 +64,13 @@ def validate_ring(ring):
                 raise ValueError("room boundary intersects itself")
 
 
-def _wall_overlap(axis, candidates, tolerance):
+def _wall_overlap(axis, candidates, tolerance, match_width):
     level, width, a, b = axis
     length = dist(a, b)
     dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
     intervals = []
     for floor, thickness, c, d in candidates:
-        if floor != level or width != thickness:
+        if floor != level or (match_width and width != thickness):
             continue
         # Transform to distance along and perpendicular to this reference axis.
         start = (c[0] - a[0]) * dx + (c[1] - a[1]) * dy
@@ -86,10 +100,10 @@ def _wall_overlap(axis, candidates, tolerance):
     return covered
 
 
-def _wall_score(expected, proposed, tolerance):
+def _wall_score(expected, proposed, tolerance, match_width):
     total = fsum(dist(a, b) for _, _, a, b in expected + proposed)
     shared = min(
-        fsum(_wall_overlap(w, other, tolerance) for w in walls)
+        fsum(_wall_overlap(w, other, tolerance, match_width) for w in walls)
         for walls, other in ((expected, proposed), (proposed, expected))
     )
     return 2 * shared / total if total else 1.0
@@ -160,9 +174,12 @@ def score_building(gold: Building, submitted: Building):
         )
     )
     bands = {}
-    for mm in (35, 120):
+    tolerances = (90, 200) if gold.archival else (35, 120)
+    for mm in tolerances:
         bands[f"{mm}mm"] = {
-            "walls": _wall_score(gold.walls, submitted.walls, mm),
+            "walls": _wall_score(
+                gold.walls, submitted.walls, mm, match_width=not gold.archival
+            ),
             "spans": _f1(
                 sum(e <= mm for e, _, _ in openings), gold.openings, submitted.openings
             ),
@@ -188,18 +205,26 @@ def score_building(gold: Building, submitted: Building):
         )
     typing = sum(kinds.values()) / len(kinds) if kinds else 1.0
     correct = 0
-    hits = dict.fromkeys(("number", "name", "finish", "area"), 0)
+    # A scan has a single label convention. Omitted columns earn no credit.
+    fields = {
+        name: i
+        for i, name in enumerate(("number", "name", "finish"))
+        if not gold.archival or all(row[i] != "-" for row in gold.rows.values())
+    }
+    hits = dict.fromkeys((*fields, "area"), 0)
+    reference_percent = 6 if gold.archival else 2
     for _, ref, pred in rooms:
         if pred not in submitted.rows:
             continue
         a, b = gold.rows[ref], submitted.rows[pred]
-        area_ok = all(
-            abs(b[3] - target) * 100 <= target * 2
-            for target in (a[3], area(submitted.rooms[pred]))
+        drawn = area(submitted.rooms[pred])
+        checks = {key: a[i] == b[i] for key, i in fields.items()}
+        checks["area"] = (
+            abs(b[3] - a[3]) * 100 <= a[3] * reference_percent
+            and abs(b[3] - drawn) * 100 <= drawn * 2
         )
-        checks = [a[k] == b[k] for k in range(3)] + [area_ok]
-        correct += all(checks)
-        for key, match in zip(hits, checks):
+        correct += all(checks.values())
+        for key, match in checks.items():
             hits[key] += match
     coordination = _f1(correct, gold.rows, submitted.rows)
     return {

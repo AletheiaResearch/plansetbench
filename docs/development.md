@@ -1,4 +1,4 @@
-# One Harbor job covers 25 projects
+# One Harbor job covers 29 projects
 
 The local [inventory](../development/inventory.csv) adds 24 projects. Each has **one five-sheet PDF**, a solver brief and separate reference CAD and room matrix. Each PDF has four vector sheets and one flattened field copy with skew, shading, a crease and compression. The field copy carries a required schedule or detail. This is a development comparison, not a blind leaderboard.
 
@@ -8,8 +8,9 @@ The local [inventory](../development/inventory.csv) adds 24 projects. Each has *
 | Coordination | 8 | 8 | Follow detail references to assemblies, bases and joints. Apply field changes to the right room keys despite stale numbers and uses. |
 | Spatial | 8 | 8 | Register rotated or reflected grids. Derive finishes from circulation, disconnected rooms, glazing, orientation or measured area. |
 | Fold 01 | 1 | 6 | Recover one two-level design independently from each presentation. |
+| [Archive](archive.md) | 4 | 4 | Trace original HABS scans in sheet coordinates and link only visible labels and measured areas. Report separately. |
 
-Bay 02 is a separate, local-only project. It and all private [packets](packets.md) stay outside Harbor and Parquet. Sheet 001 is an unranked smoke test. The collection contains **26 projects including Bay 02**, of which 25 are eligible for this job. Eight come from distinct real sites. The 16 new synthetic layouts have different envelopes or partition networks but share a plotting system. Do not treat shared templates as independently sampled real buildings.
+Bay 02 is a separate, local-only project. It and all private [packets](packets.md) stay outside Harbor and Parquet. Sheet 001 is an unranked smoke test. Of the 29 eligible projects, eight adapt geometry from distinct Swiss sites and four use scans of different US buildings. The 16 new synthetic layouts have different envelopes or partition networks but share a plotting system. Do not treat shared templates as independently sampled real buildings.
 
 ## Export one Harbor dataset
 
@@ -22,15 +23,15 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a nop -p build/ranked 
 uvx --offline --from harbor==0.30.0 harbor run -c examples/pair.yaml -n 2 --dry-run
 ```
 
-Expect **30 trials** with one agent and **60 trials** in the [two-agent job](../examples/pair.yaml). Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
+Expect **34 trials** with one agent and **68 trials** in the [two-agent job](../examples/pair.yaml). Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
 
 For Neon versus Spark, make a private copy of the YAML. Replace each `nop` entry with the appropriate installed Harbor agent or `import_path: package.module:Class` and its real settings. Use the same inputs, fresh isolated state for each trial and record budgets and adapter versions. Check the private config with `--dry-run` before authorizing a live job. The checkout includes no Neon or Spark adapter, inference access or CAD converter in the solver image. The base container has Python and no network. Use only authorized adapters that respect that boundary and cannot read task roots, host references or other trials. Never connect private packets to remote inference.
 
-Keep the [tracks](evaluation.md#compare-saved-runs) separate: direct vision, tool-using agent and full pipeline. For each system average the six Fold scores **first**, then average that project score with the 24 single-issue scores. Harbor's raw per-trial mean gives Fold six votes. Report missing trials explicitly and withhold the complete average until every trial is accounted for. A submitted but invalid deliverable scores zero. A failed runner requires investigation.
+Keep the [tracks](evaluation.md#compare-saved-runs) separate: direct vision, tool-using agent and full pipeline. For each system average the six Fold scores **first**, then average that project score with the 24 single-issue scores. Report a **separate archive mean** over the four real scans. Harbor's raw per-trial mean gives Fold six votes and mixes scoring rules. Withhold each group mean until all of its trials are accounted for. An invalid submission scores zero. A failed runner requires investigation.
 
 ## Check scores without inference
 
-Give an offline solver only `instruction.md` and `issue.pdf` from a single task directory. Keep the inventory, authoring tools, controls and verifier tree on the evaluator. For comparison, place `run.json` next to the returned files. Use the [run format](evaluation.md#compare-saved-runs) with `version` set to the scorer version `0.3.0`, `presentation` set to `development`, and `input_sha256` set to the lowercase SHA-256 of that PDF. The evaluator checks the digest against `issue.json`.
+For a generated development issue give an offline solver only `instruction.md` and `issue.pdf` from one task directory. Keep the inventory, authoring tools, controls and verifier tree on the evaluator. For comparison, place `run.json` next to the returned files. Use the [run format](evaluation.md#compare-saved-runs) with `version` set to the scorer version `0.3.0`, `presentation` set to `development`, and `input_sha256` set to the lowercase SHA-256 of that PDF. The evaluator checks the digest against `issue.json`. For real scans use [the archive controls and PNG digest](archive.md#run-offline).
 
 ```sh
 python authoring/dev_controls.py build/controls
@@ -46,8 +47,8 @@ Clinic gives **1.000000** for the issued submission, **0.813551** for the tender
 
 ```sh
 set -e
-for task in development/tasks/*; do
-  gold="development/verifier/${task##*/}"
+for task in development/tasks/* archive/tasks/*; do
+  gold="${task%%/*}/verifier/${task##*/}"
   plansetbench harbor "$task" --gold "$gold" --out build/oracles --replay "$gold"
 done
 for view in vector dxf dwg raster scan warped; do
@@ -58,7 +59,7 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a oracle -p build/orac
   -n 4 --jobs-dir build/jobs --job-name dev-replay --no-stream
 ```
 
-Expect 30 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
+Expect 34 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
 
 ## Load the development split offline
 

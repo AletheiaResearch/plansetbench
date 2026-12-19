@@ -1,0 +1,11 @@
+level,room_id,number,name,finish,area_m2
+01,1,-,Kitchen,-,18.66
+01,2,-,Dining Room,-,22.42
+01,3,-,Entry,-,7.45
+01,4,-,Living Room,-,20.97
+02,1,-,Storage,-,6.10
+02,2,-,Bedroom,-,14.50
+02,3,-,Hallway,-,8.00
+02,4,-,Closet,-,2.65
+02,5,-,Bath,-,5.60
+02,6,-,Bedroom,-,15.45

@@ -15,8 +15,13 @@ def compare(gold: Path, runs: list[Path]) -> dict:
     packet = reference.packet if building else None
     issue = reference.issue if building else None
     views = (
-        ("packet",) if packet else ("development",) if issue else tuple(PRESENTATIONS)
+        ("packet",)
+        if packet
+        else (reference.issue_view,)
+        if issue
+        else tuple(PRESENTATIONS)
     )
+    digest = packet.digest if packet else issue[reference.issue_file] if issue else None
     tracks = {}
     for run in runs:
         meta = json.loads((run / "run.json").read_text(encoding="utf-8"))
@@ -38,9 +43,8 @@ def compare(gold: Path, runs: list[Path]) -> dict:
             group[system] = score(reference, run)
             continue
         view = meta.get("presentation")
-        digest = packet.digest if packet else issue["issue.pdf"] if issue else None
         if digest and meta.get("input_sha256") != digest:
-            raise ValueError("run does not match the verified PDF")
+            raise ValueError("run does not match the verified input")
         entry = group.setdefault(system, {"presentations": {}, "project_score": None})
         results = entry["presentations"]
         if view not in views or view in results:
@@ -97,7 +101,8 @@ def main():
     parquet.add_argument("--tasks", type=Path, default=Path("tasks"))
     parquet.add_argument("--verifier", type=Path, default=Path("verifier"))
     ranked = commands.add_parser(
-        "ranked", help="export Fold and the development issues as one Harbor dataset"
+        "ranked",
+        help="export Fold, development PDFs and archival scans as one Harbor dataset",
     )
     for command in (harbor, parquet, ranked):
         command.add_argument(

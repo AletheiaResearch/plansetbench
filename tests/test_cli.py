@@ -375,13 +375,14 @@ def test_packet_run_matches_only_its_verified_input(tmp_path):
 
 
 DEV = ROOT / "development"
+ARCHIVE = ROOT / "archive"
 
 
 def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
     out = tmp_path / "ranked"
     report = json.loads(cli("ranked", "--out", out))
-    assert (report["ranking_projects"], report["trials"]) == (25, 30)
-    expected = {p.name for p in (DEV / "tasks").iterdir()}
+    assert (report["ranking_projects"], report["trials"]) == (29, 34)
+    expected = {p.name for base in (DEV, ARCHIVE) for p in (base / "tasks").iterdir()}
     assert {p.name for p in out.iterdir()} == expected | {f"fold-01-{v}" for v in VIEWS}
     for path in out.iterdir():
         config = tomllib.loads((path / "task.toml").read_text())
@@ -389,15 +390,19 @@ def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
         assert config["verifier"]["environment_mode"] == "separate"
         assert not (path / "solution").exists()
         if path.name in expected:
-            assert config["metadata"]["presentation"] == "development"
+            archive = path.name.startswith("archive-")
+            base, sheet = (ARCHIVE, "sheet.png") if archive else (DEV, "issue.pdf")
+            assert config["metadata"]["presentation"] == base.name
             env = path / "environment"
             assert {p.name for p in env.iterdir()} == {
-                "issue.pdf",
+                sheet,
                 "Dockerfile",
                 "docker-compose.yaml",
             }
-            assert (env / "issue.pdf").read_bytes() == (
-                DEV / "tasks" / path.name / "issue.pdf"
+            task = base / "tasks" / path.name
+            assert (env / sheet).read_bytes() == (task / sheet).read_bytes()
+            assert (path / "instruction.md").read_bytes() == (
+                task / "instruction.md"
             ).read_bytes()
             assert {p.name for p in (path / "tests/gold").iterdir()} == {
                 "issue.json",
@@ -408,16 +413,19 @@ def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
         cli("ranked", "--out", out)
 
 
-def test_development_parquet_round_trip(tmp_path):
+@pytest.mark.parametrize(
+    "base,sheet,count", [(DEV, "issue.pdf", 24), (ARCHIVE, "sheet.png", 4)]
+)
+def test_development_parquet_round_trip(tmp_path, base, sheet, count):
     from datasets import load_dataset
 
     out = tmp_path / "export"
     cli(
         "parquet",
         "--tasks",
-        DEV / "tasks",
+        base / "tasks",
         "--verifier",
-        DEV / "verifier",
+        base / "verifier",
         "--out",
         out,
     )
@@ -429,15 +437,15 @@ def test_development_parquet_round_trip(tmp_path):
             split="dev",
             cache_dir=str(tmp_path / "cache"),
         )
-        assert len(data) == 24
+        assert len(data) == count
         return {row["task_id"]: row for row in data}
 
-    inputs, answers = rows("tasks/development"), rows("verifier")
+    inputs, answers = rows(f"tasks/{base.name}"), rows("verifier")
     assert (
-        inputs.keys() == answers.keys() == {t.name for t in (DEV / "tasks").iterdir()}
+        inputs.keys() == answers.keys() == {t.name for t in (base / "tasks").iterdir()}
     )
     for name, row in inputs.items():
-        task = DEV / "tasks" / name
+        task = base / "tasks" / name
         assert set(row) == {
             "version",
             "ranking",
@@ -446,33 +454,88 @@ def test_development_parquet_round_trip(tmp_path):
             "instruction",
             "files",
         }
-        assert row["presentation"] == "development"
-        assert row["files"] == [
-            {"name": "issue.pdf", "content": (task / "issue.pdf").read_bytes()}
-        ]
+        assert row["presentation"] == base.name
+        assert row["files"] == [{"name": sheet, "content": (task / sheet).read_bytes()}]
         assert row["instruction"] == (task / "instruction.md").read_text()
-        pdf = PdfReader(task / "issue.pdf")
-        assert not pdf.attachments and len(pdf.pages) == 5
-        assert sorted(len(page.images) for page in pdf.pages) == [0, 0, 0, 0, 1]
+        if base == DEV:
+            pdf = PdfReader(task / sheet)
+            assert not pdf.attachments and len(pdf.pages) == 5
+            assert sorted(len(page.images) for page in pdf.pages) == [0, 0, 0, 0, 1]
+        else:
+            data = row["files"][0]["content"]
+            assert data.startswith(b"\x89PNG\r\n\x1a\n")
+            i = 8
+            while i < len(data):
+                assert data[i + 4 : i + 8] in (b"IHDR", b"IDAT", b"IEND")
+                i += int.from_bytes(data[i : i + 4], "big") + 12
+            assert i == len(data)
         for field in ("cad_json", "rooms_csv", "issue_json"):
             assert (
                 answers[name][field]
-                == (DEV / "verifier" / name / field.replace("_", ".")).read_text()
+                == (base / "verifier" / name / field.replace("_", ".")).read_text()
             )
 
 
-@pytest.mark.parametrize("file", ["instruction.md", "issue.pdf", "packet.json"])
-def test_development_export_rejects_changed_or_private_inputs(tmp_path, file):
-    name = "coord-clinic"
-    task = shutil.copytree(DEV / "tasks" / name, tmp_path / "tasks" / name)
+@pytest.mark.parametrize(
+    "base,name,sheet",
+    [(DEV, "coord-clinic", "issue.pdf"), (ARCHIVE, "archive-coyne", "sheet.png")],
+)
+@pytest.mark.parametrize("file", ["instruction.md", None, "packet.json", "packet.pdf"])
+def test_development_export_rejects_changed_or_private_inputs(
+    tmp_path, base, name, sheet, file
+):
+    task = shutil.copytree(base / "tasks" / name, tmp_path / "tasks" / name)
+    file = file or sheet
     (task / file).write_bytes(b"unreviewed")
     for args in [
-        ("harbor", task, "--gold", DEV / "verifier" / name),
-        ("parquet", "--tasks", task.parent, "--verifier", DEV / "verifier"),
+        ("harbor", task, "--gold", base / "verifier" / name),
+        ("parquet", "--tasks", task.parent, "--verifier", base / "verifier"),
     ]:
         with pytest.raises(subprocess.CalledProcessError) as error:
             cli(*args, "--out", tmp_path / "out")
         assert error.value.returncode == 2 and not (tmp_path / "out").exists()
+
+
+def test_archive_controls_score_only_visible_fields_and_require_registration(tmp_path):
+    runs = tmp_path / "scans"
+    subprocess.run(
+        [sys.executable, ROOT / "authoring/dev_controls.py", "--archive", runs],
+        check=True,
+    )
+    for name, field, count in [
+        ("archive-coyne", "name", 10),
+        ("archive-potts", "number", 5),
+        ("archive-gunston", "name", 5),
+        ("archive-monterey", "area", 6),
+    ]:
+        gold = ARCHIVE / "verifier" / name
+        result = json.loads(cli("compare", "--gold", gold, *(runs / name).iterdir()))
+        controls = result["tracks"]["control"]
+        assert controls["correct"]["project_score"] == 1
+        swapped = controls["swapped-labels"]["presentations"]["archive"]
+        assert swapped["geometry"] == swapped["opening_types"] == 1
+        assert set(swapped["by_field"]) == {field, "area"}
+        assert (
+            swapped["by_field"][field]
+            == swapped["coordination"]
+            == round(1 - 2 / count, 6)
+        )
+        doors = controls["glazing-as-doors"]["presentations"]["archive"]
+        assert doors["geometry"] == doors["coordination"] == 1
+        assert doors["by_kind"]["window"] == 0
+        bands = controls["grid-drift"]["presentations"]["archive"]["by_tolerance"]
+        for key in ("spans", "rooms"):
+            assert bands["90mm"][key] == 0 and bands["200mm"][key] == 1
+        for case in ("grid-drift", "swapped-labels", "glazing-as-doors"):
+            assert 0 < controls[case]["project_score"] < 1
+
+    run = runs / "archive-potts/correct"
+    manifest = run / "run.json"
+    meta = json.loads(manifest.read_text())
+    for bad in ({"presentation": "scan"}, {"input_sha256": "0" * 64}):
+        manifest.write_text(json.dumps(meta | bad))
+        with pytest.raises(subprocess.CalledProcessError):
+            cli("compare", "--gold", ARCHIVE / "verifier/archive-potts", run)
 
 
 def test_development_cases_score_independently(tmp_path):

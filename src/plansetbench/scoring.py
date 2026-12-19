@@ -225,7 +225,7 @@ def load_gold(directory: Path) -> Plan | Building:
         if not isinstance(gold, Building):
             raise ValueError("development issues require the building contract")
         gold.issue = json.loads(_read(directory / "issue.json"))
-        _fields(gold.issue, "instruction.md", "issue.pdf")
+        _fields(gold.issue, "instruction.md", gold.issue_file)
         if not all(
             isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v)
             for v in gold.issue.values()
@@ -235,6 +235,10 @@ def load_gold(directory: Path) -> Plan | Building:
         not gold.rooms or gold.rooms.keys() != gold.rows.keys()
     ):
         raise ValueError("incomplete reference room matrix")
+    if isinstance(gold, Building) and gold.archival:
+        masks = {tuple(cell != "-" for cell in row[:3]) for row in gold.rows.values()}
+        if len(masks) != 1:
+            raise ValueError("expected consistent visible fields across the scan")
     return gold
 
 

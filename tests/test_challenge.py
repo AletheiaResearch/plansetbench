@@ -96,6 +96,33 @@ def test_area_must_agree_with_both_boundaries(triangle, tmp_path):
     assert result["by_field"] == {"number": 1, "name": 1, "finish": 1, "area": 0}
 
 
+def test_archive_masks_are_verifier_only_and_area_still_follows_the_drawing(
+    triangle, tmp_path
+):
+    floor, evaluate_original = triangle
+    (tmp_path / "issue.json").write_text(
+        json.dumps({"sheet.png": "a" * 64, "instruction.md": "b" * 64})
+    )
+    matrix = tmp_path / "rooms.csv"
+    header = HEADER + "01,a,007,-,-,"
+    matrix.write_text(header + "6.00\n")
+    scan = load_gold(tmp_path)
+    floor["walls"][0][-1] = 240
+    # Altering the width, filling absent columns and adding issue.json to the
+    # submission must not switch an ordinary plan to archival scoring.
+    matrix.write_text(HEADER + "01,a,007,Other,N1,6.00\n")
+    assert evaluate_original()["score"] == 0
+    assert score(scan, tmp_path)["score"] == 1
+    matrix.write_text(header + "6.13\n")
+    assert score(scan, tmp_path)["coordination"] == 0
+    floor["rooms"][0]["polygon"][2][1] = 4180  # Now 6.27 m².
+    (tmp_path / "cad.json").write_text(json.dumps({"units": "mm", "floors": [floor]}))
+    matrix.write_text(header + "6.36\n")
+    assert score(scan, tmp_path)["coordination"] == 1
+    matrix.write_text(header + "6.37\n")
+    assert score(scan, tmp_path)["coordination"] == 0
+
+
 def test_latest_issue_and_spatial_join_on_repeated_floor_keys(tmp_path):
     gold = load_gold(FOLD)
     cad = json.loads((FOLD / "cad.json").read_text())

@@ -1,0 +1,5 @@
+task_id,title,survey,sheet,call_number,delineator,year,width_px,height_px,mm_per_px,master_sha256,master_url
+archive-gunston,Gunston Hall,VA-141,5,"VA,30-LORT,1-",Stephen Lauf (inked by Richard J. Cronenberger),1981,3610,2408,12.2,b3cb60da475c3da506ad35f9ff59479f2eafe6d72006842ef892d3996dc3fb9f,https://tile.loc.gov/storage-services/master/pnp/habshaer/va/va0400/va0433/sheet/00005a.tif
+archive-potts,Isaac Potts House,PA-1171,3,"PA,46-VALFO,1-",Barbara J. Hillard,1993,3045,2400,9.6,767bbea0d58468e61a3adb434734d34fde9446b6f41686d92c94be69d1e024f0,https://tile.loc.gov/storage-services/master/pnp/habshaer/pa/pa0600/pa0636/sheet/00003a.tif
+archive-monterey,Monterey Custom House,CA-133,3,"CAL,27-MONT,14-",Richard I. Shope,1962,4096,3152,13.8,5bc572f450831592d236b08e75be8cc2793c07a48f439e7c7bb64fdc5085d75c,https://tile.loc.gov/storage-services/master/pnp/habshaer/ca/ca0300/ca0380/sheet/00003a.tif
+archive-coyne,John Coyne House,IA-159-AC,1,"IOWA,31-DUBU,14-AC-",Clayton B. Fraser,1987,4096,3208,9.6,2c665b96a8ea85a46bfdff989042eefec89105a0799d8fd2b10e832f59eed402,https://tile.loc.gov/storage-services/master/pnp/habshaer/ia/ia0200/ia0238/sheet/00001a.tif

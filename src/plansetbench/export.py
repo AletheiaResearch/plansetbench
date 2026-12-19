@@ -27,7 +27,7 @@ def _reject_packets(*directories):
 
 
 def _inputs(task, presentation, reference):
-    if presentation == "development":
+    if presentation in ("development", "archive"):
         for name, digest in reference.issue.items():
             path = task / name
             if (
@@ -35,7 +35,7 @@ def _inputs(task, presentation, reference):
                 or hashlib.sha256(path.read_bytes()).hexdigest() != digest
             ):
                 raise ValueError(f"unverified development input: {path}")
-        return [task / "issue.pdf"]
+        return [task / reference.issue_file]
     if presentation == "smoke":
         return [task / "plan.png"]
     inventory = json.loads((task / "inputs.json").read_text())
@@ -71,7 +71,7 @@ def export_harbor(
         raise ValueError("choose one challenge --presentation")
     if (not ranking or issue) and presentation is not None:
         raise ValueError("this task has no alternate presentations")
-    presentation = presentation or ("development" if issue else "smoke")
+    presentation = presentation or (reference.issue_view if issue else "smoke")
     files = _inputs(task, presentation, reference)
     root = out / (
         f"{task.name}-{presentation}" if presentation in PRESENTATIONS else task.name
@@ -139,17 +139,20 @@ timeout_sec = 3600
 
 def export_ranked(out: Path):
     # Only explicit project IDs. Never discover inputs by walking the verifier tree.
-    dev = Path("development")
-    with (dev / "inventory.csv").open() as f:
-        ids = [row["task_id"] for row in csv.DictReader(f)]
-    if (
-        not ids
-        or len(set(ids)) != len(ids)
-        or any(
-            not re.fullmatch(r"(swiss|coord|space)-[a-z0-9-]+", name) for name in ids
-        )
+    projects = {}
+    for base, pattern in (
+        (Path("development"), r"(swiss|coord|space)-[a-z0-9-]+"),
+        (Path("archive"), r"archive-[a-z0-9-]+"),
     ):
-        raise ValueError("invalid development inventory")
+        with (base / "inventory.csv").open() as f:
+            ids = [row["task_id"] for row in csv.DictReader(f)]
+        if (
+            not ids
+            or len(set(ids)) != len(ids)
+            or any(not re.fullmatch(pattern, name) for name in ids)
+        ):
+            raise ValueError(f"invalid {base} inventory")
+        projects.update(dict.fromkeys(ids, base))
     if out.exists():
         raise ValueError("choose a new Harbor dataset directory")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -161,16 +164,16 @@ def export_ranked(out: Path):
                 Path(stage),
                 presentation=view,
             )
-        for name in ids:
-            gold = dev / "verifier" / name
+        for name, base in projects.items():
+            gold = base / "verifier" / name
             if not (gold / "issue.json").is_file():
                 raise ValueError(f"missing development issue for {name}")
-            export_harbor(dev / "tasks" / name, gold, Path(stage))
+            export_harbor(base / "tasks" / name, gold, Path(stage))
         Path(stage).rename(out)
     return {
         "exported": str(out),
-        "ranking_projects": 1 + len(ids),
-        "trials": len(PRESENTATIONS) + len(ids),
+        "ranking_projects": 1 + len(projects),
+        "trials": len(PRESENTATIONS) + len(projects),
     }
 
 
@@ -190,7 +193,9 @@ def export_parquet(tasks: Path, verifier: Path, out: Path):
         ranking = isinstance(reference, challenge.Building)
         issue = ranking and reference.issue
         identity = {"task_id": task.name, "version": VERSION, "ranking": ranking}
-        views = ["development"] if issue else PRESENTATIONS if ranking else ["smoke"]
+        views = (
+            [reference.issue_view] if issue else PRESENTATIONS if ranking else ["smoke"]
+        )
         for presentation in views:
             paths = _inputs(task, presentation, reference)
             inputs.setdefault(f"tasks/{presentation}", []).append(
@@ -214,10 +219,13 @@ def export_parquet(tasks: Path, verifier: Path, out: Path):
             answers[-1]["issue_json"] = (gold / "issue.json").read_text()
     if not inputs:
         raise ValueError(f"no tasks found in {tasks}")
-    if "tasks/development" in inputs and len(inputs) != 1:
-        raise ValueError("export development issues separately from release tasks")
+    development = inputs.keys() & {"tasks/development", "tasks/archive"}
+    if development and len(inputs) != 1:
+        raise ValueError(
+            "export development PDFs, archives and release tasks separately"
+        )
     out.mkdir(parents=True)
-    split = "dev" if "tasks/development" in inputs else "test"
+    split = "dev" if development else "test"
     for name, rows in {**inputs, "verifier": answers}.items():
         data = out / name / "data"
         data.mkdir(parents=True)

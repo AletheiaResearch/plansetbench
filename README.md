@@ -4,11 +4,13 @@
 
 [Run locally](#run-locally) · [Private PDF intake](docs/packets.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
 
-## Local development set · 24 new projects
+## Local development set · 24 drawing sets and four archival scans
 
 The [inventory](development/inventory.csv) covers eight Swiss Dwellings floors, eight original coordination sets and eight original spatial challenges. The Swiss plots adapt real geometry under CC BY 4.0. All five-sheet issues are generated. Try [Hinge](development/tasks/swiss-hinge/issue.pdf), [Clinic](development/tasks/coord-clinic/issue.pdf) or [Fan](development/tasks/space-fan/issue.pdf).
 
-After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports **30 Harbor tasks for 25 projects**: these 24 PDFs plus six presentations of Fold 01. See the [development guide](docs/development.md) for paired discovery, scoring, provenance and limitations. This collection is local and separate from the public v0.3.0 solver data. It is development material, not a blind test.
+The [archive](docs/archive.md) adds four full sheets from the Historic American Buildings Survey. Try [Coyne](archive/tasks/archive-coyne/sheet.png) for paired floors or [Potts](archive/tasks/archive-potts/sheet.png) for boxed room numbers. Reconstruct what the scan shows. Report the four scans separately because their drawings lack room schedules and their tolerances differ.
+
+After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports **34 Harbor tasks for 29 projects**: 24 PDFs, six presentations of Fold 01 and four archival sheets. See the [development guide](docs/development.md) for paired discovery, scoring, provenance and limitations. This local collection stays separate from the public v0.3.0 solver data. It is development material, not a blind test.
 
 ## Bay 02 · Which plan governs?
 

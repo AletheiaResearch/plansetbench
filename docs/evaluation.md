@@ -32,6 +32,8 @@ plansetbench compare --gold verifier/fold-01 runs/* > comparison.json
 
 ## Scoring
 
+Use the [archive rules](archive.md) for original HABS sheets. They use wider geometry bands, ignore unobserved columns and form a separate group. The `scan` presentation of Fold 01 is a generated PDF and stays under the ordinary rules below.
+
 The [offline scorer](../src/plansetbench/challenge.py) works in millimetres on the latest issue. It compares geometry within each level and uses all levels' matches and totals for F1: twice the matched amount divided by the expected plus submitted amount. Two empty sets receive 1. Extra items reduce precision. Missing items reduce recall.
 
 | Measure | Rule |
