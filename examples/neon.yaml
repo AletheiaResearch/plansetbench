@@ -1,0 +1,10 @@
+datasets:
+  - path: build/ranked
+environment:
+  type: docker
+agents:
+  - import_path: plansetbench.neon:Neon
+    model_name: google/gemini-4-neon
+    skip_model_parsing: true
+retry:
+  max_retries: 0
