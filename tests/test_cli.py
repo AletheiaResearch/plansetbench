@@ -386,6 +386,7 @@ def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
     assert {p.name for p in out.iterdir()} == expected | {f"fold-01-{v}" for v in VIEWS}
     for path in out.iterdir():
         config = tomllib.loads((path / "task.toml").read_text())
+        assert config["task"]["name"] == f"aletheia/plansetbench-{path.name}"
         assert config["metadata"]["ranking"]
         assert config["verifier"]["environment_mode"] == "separate"
         assert not (path / "solution").exists()

@@ -10,7 +10,10 @@ dirhash = pytest.importorskip("dirhash")
 from plansetbench import paired
 
 
-def test_comparison_weights_projects_and_separates_archive_and_missing(tmp_path):
+@pytest.mark.parametrize("prefix", ["plansetbench/", "aletheia/plansetbench-"])
+def test_comparison_weights_projects_and_separates_archive_and_missing(
+    tmp_path, prefix
+):
     dataset, job = tmp_path / "dataset", tmp_path / "job"
     agents = ["direct", "assisted"]
     for view in [*paired.PRESENTATIONS, "development", "archive"]:
@@ -19,7 +22,7 @@ def test_comparison_weights_projects_and_separates_archive_and_missing(tmp_path)
         (task / "environment").mkdir(parents=True)
         (task / "instruction.md").write_text(view)
         (task / "environment/sheet.png").write_bytes(b"assigned")
-        (task / "task.toml").write_text(f'''task.name="plansetbench/{view}"
+        (task / "task.toml").write_text(f'''task.name="{prefix}{view}"
 verifier.environment_mode="separate"
 [metadata]
 ranking=true
@@ -33,7 +36,7 @@ presentation="{view}"
             (run / "verifier/score.json").write_text(json.dumps({"score": score}))
             data = {
                 "agent_info": {"name": agent},
-                "task_name": "plansetbench/" + view,
+                "task_name": prefix + view,
                 "task_checksum": dirhash.dirhash(task, "sha256"),
                 "verifier_result": {"rewards": {"reward": score}},
                 "verifier_environment_mode": "separate",

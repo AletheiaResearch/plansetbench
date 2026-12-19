@@ -1,0 +1,6 @@
+[dataset]
+name = "aletheia/plansetbench"
+description = "Reconstruct editable CAD and a linked room matrix from architectural drawings, including conflicting revisions, distorted field copies and archival scans."
+
+[[dataset.authors]]
+name = "Aletheia Research"

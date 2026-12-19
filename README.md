@@ -12,7 +12,7 @@ The [archive](docs/archive.md) adds four full sheets from the Historic American 
 
 After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports **34 Harbor tasks for 29 projects**: 24 PDFs, six presentations of Fold 01 and four archival sheets. See the [development guide](docs/development.md) for paired discovery, scoring, provenance and limitations.
 
-The [Hugging Face dataset](https://huggingface.co/datasets/AletheiaResearch/plansetbench) contains these 34 inputs and one unranked smoke test. This Git repository includes reference answers and controls so anyone can reproduce the scores. **Give each solver only its assigned brief and files.** Report results as development measurements, not blind evaluations.
+The [Harbor Hub dataset](https://hub.harborframework.com/orgs/aletheia/datasets/plansetbench) packages the 34 ranked tasks with separate verifiers. The [Hugging Face dataset](https://huggingface.co/datasets/AletheiaResearch/plansetbench) contains the same solver inputs and one unranked smoke test. This Git repository includes reference answers and controls so anyone can reproduce the scores. **Give each solver only its assigned brief and files.** Report results as development measurements, not blind evaluations.
 
 ## Bay 02 · Which plan governs?
 

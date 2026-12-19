@@ -1,0 +1,5 @@
+# PlanSetBench releases and runs
+
+- For each build intended for public release, publish to **both** Aletheia Research destinations: [Harbor Hub](https://hub.harborframework.com/orgs/aletheia/datasets/plansetbench) and [Hugging Face](https://huggingface.co/datasets/AletheiaResearch/plansetbench). Follow [the release procedure](docs/development.md#publish-a-public-build), verify both downloads against the build and report both revisions. Keep local exports offline unless releasing.
+- Record approved live benchmark runs as **private** Aletheia Research jobs on Harbor Hub using [the live run command](docs/harbor-agents.md#live-calls-require-a-separate-allowance). Verify the uploaded trial count and return the job link. Keep dry runs and verifier controls local. Recording a job does not authorize inference.
+- Keep Bay 02, private packets, client files, credentials and proprietary code off both Hubs. Check config, logs and artifacts before enabling uploads for a new adapter. If unsure whether data can leave the host, stop and ask.

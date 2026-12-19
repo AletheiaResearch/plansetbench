@@ -31,11 +31,16 @@ The global Vertex `gemini-4-neon` model receives the brief, ordered sheet names 
 
 After approval, inject `VERTEX_API_KEY` into the trusted **host process**. Keep it out of YAML, CLI arguments, logs, and container environment. The adapter uses the `x-goog-api-key` header on a fixed Google endpoint without redirects. Use a fresh job and local SQLite file, shared across concurrent trials. This command authorizes at most one Vertex generation per exported task for this named agent. Do not run it as a dry run.
 
+For Aletheia Research runs, set `HARBOR_API_KEY` on the host too. The last line records each completed trial privately under `aletheia`, including job configuration, logs and artifacts. Check that these are safe to upload before starting. For independent local runs omit `--upload --org aletheia --private`.
+
 ```sh
 export PSB_ALLOWANCE="$PWD/build/neon-01.sqlite"
 python -m plansetbench.allowance build/ranked --out "$PSB_ALLOWANCE" --agent neon-high
-harbor run -c examples/neon.yaml --jobs-dir build/jobs --job-name neon-01 -n 2 --no-stream
+harbor run -c examples/neon.yaml --jobs-dir build/jobs --job-name neon-01 -n 2 --no-stream \
+  --upload --org aletheia --private
 ```
+
+Open the job link Harbor prints and check the owner, visibility and trial count. If recording was interrupted, run `harbor upload build/jobs/neon-01 --org aletheia --private` on the saved job instead of repeating inference. Use the same upload flags for paired runs.
 
 Each single-use slot binds a solver name to a hash of the brief, filenames and bytes. A claimed slot stays spent on failure. Reusing the file cannot retry a trial. `--extra-calls` defaults to zero and caps additional requests by cooperating pipeline adapters. These limits count calls, **not dollars**. The metadata estimate for Vertex uses $3/M input and $15/M output including thinking at global list price, before caching, other provider costs or discounts. Check actual billing separately.
 

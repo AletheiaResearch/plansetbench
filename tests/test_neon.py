@@ -46,7 +46,7 @@ def task(tmp_path, monkeypatch):
     env.mkdir(parents=True)
     (root / "instruction.md").write_text("Draw this.\n")
     (root / "task.toml").write_text(
-        'task.name="plansetbench/drawing"\nverifier.environment_mode="separate"'
+        'task.name="aletheia/plansetbench-drawing"\nverifier.environment_mode="separate"'
     )
     Image.new("RGB", (83, 21), "blue").save(env / "sheet.png")
     path = tmp_path / "allowance.db"

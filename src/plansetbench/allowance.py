@@ -7,13 +7,15 @@ import tomllib
 from contextlib import closing
 from pathlib import Path
 
+from .export import HARBOR_TASK_PREFIX
 from .sheets import fingerprint
 
 
 def trial_hash(task):
     config = tomllib.loads((task / "task.toml").read_text())
+    # Saved jobs before Harbor Hub publication pin the original local task names.
     if (
-        not config["task"]["name"].startswith("plansetbench/")
+        not config["task"]["name"].startswith((HARBOR_TASK_PREFIX, "plansetbench/"))
         or config["verifier"]["environment_mode"] != "separate"
         or (task / "solution").exists()
     ):

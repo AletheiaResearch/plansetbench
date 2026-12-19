@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 
 from . import VERSION, challenge, scoring
 
+HARBOR_TASK_PREFIX = "aletheia/plansetbench-"
 PRESENTATIONS = {
     "vector": "pdf",
     "dxf": "dxf",
@@ -80,7 +81,7 @@ def export_harbor(
     (root / "task.toml").write_text(f'''schema_version = "1.4"
 
 [task]
-name = "plansetbench/{root.name}"
+name = "{HARBOR_TASK_PREFIX}{root.name}"
 version = "{VERSION}"
 
 [metadata]

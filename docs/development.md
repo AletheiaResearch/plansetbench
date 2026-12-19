@@ -31,6 +31,27 @@ To compare Neon with Spark, add the separately installed pipeline adapter to a p
 
 Keep the [tracks](evaluation.md#compare-saved-runs) separate: direct vision, tool-using agent and full pipeline. For each system average the six Fold scores **first**, then average that project score with the 24 single-issue scores. Report a **separate archive mean** over the four real scans. Harbor's raw per-trial mean gives Fold six votes and mixes scoring rules. Withhold each group mean until all of its trials are accounted for. An invalid submission scores zero. A failed runner requires investigation.
 
+## Publish a public build
+
+Use the same checkout for both destinations. Review redistribution rights, source credits and the inventories first. Never publish a replay export. The Harbor bundle includes the public reference answers in the separate verifier. Confirm that every file there is public too.
+
+With Harbor 0.30.0 and `HARBOR_API_KEY` on the host, stage a fresh release and check the manifest against the ranked export before confirming publication. Set `RELEASE_TAG` to a new tag for each changed release.
+
+```sh
+set -e
+: "${RELEASE_TAG:?Set a new Harbor release tag}"
+plansetbench ranked --out build/hub
+cp authoring/harbor/dataset.toml authoring/harbor/README.md build/hub/
+harbor datasets add --to build/hub build/hub/*/
+harbor lint build/hub/*/
+harbor publish build/hub --public --tag "$RELEASE_TAG"
+harbor datasets download "aletheia/plansetbench@$RELEASE_TAG" --output-dir build/verify-hub
+```
+
+Check the [Harbor Hub dataset](https://hub.harborframework.com/orgs/aletheia/datasets/plansetbench) is public and compare the downloaded tasks to the local directories (Harbor prefixes the directory names with `plansetbench-`). Record the tag and dataset revision.
+
+For [Hugging Face](https://huggingface.co/datasets/AletheiaResearch/plansetbench), combine **only the contents of `tasks/`** from the [Fold and smoke](evaluation.md#hugging-face-datasets), [development](#load-the-development-split-offline) and [archive](archive.md#run-offline) Parquet exports. Update the dataset card and credits with the release. Keep `verifier/` out of the upload. Verify the public revision's Parquet hashes against the exports. The ranked inputs and briefs must match Harbor, with one extra unranked smoke row on Hugging Face.
+
 ## Check scores without inference
 
 For a generated development issue give an offline solver only `instruction.md` and `issue.pdf` from one task directory. Keep the inventory, authoring tools, controls and verifier tree on the evaluator. For comparison, place `run.json` next to the returned files. Use the [run format](evaluation.md#compare-saved-runs) with `version` set to the scorer version `0.3.0`, `presentation` set to `development`, and `input_sha256` set to the lowercase SHA-256 of that PDF. The evaluator checks the digest against `issue.json`. For real scans use [the archive controls and PNG digest](archive.md#run-offline).
