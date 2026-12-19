@@ -6,6 +6,7 @@ import pytest
 
 pytest.importorskip("pypdfium2")
 pytest.importorskip("PIL")
+dirhash = pytest.importorskip("dirhash")
 from plansetbench import paired
 
 
@@ -33,6 +34,7 @@ presentation="{view}"
             data = {
                 "agent_info": {"name": agent},
                 "task_name": "plansetbench/" + view,
+                "task_checksum": dirhash.dirhash(task, "sha256"),
                 "verifier_result": {"rewards": {"reward": score}},
                 "verifier_environment_mode": "separate",
                 "exception_info": None,
@@ -52,6 +54,13 @@ presentation="{view}"
     results = paired.comparison(dataset, job, agents)
     assert results["groups"]["development"]["second_minus_first"] == 0.5
     assert results["groups"]["archive"]["second_minus_first"] == 0
+    verifier = dataset / "archive/tests/score.py"
+    verifier.parent.mkdir()
+    verifier.write_text("# different scorer, identical drawing")
+    with pytest.raises(ValueError, match="Mismatched inputs"):
+        paired.comparison(dataset, job, agents)
+    verifier.unlink()
+    verifier.parent.rmdir()
     path = job / "vector-direct/result.json"
     data = json.loads(path.read_text())
     data["agent_result"]["metadata"]["views"]["sheet"] = "another render"

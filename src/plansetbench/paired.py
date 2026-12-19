@@ -7,6 +7,8 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import fmean
 
+from dirhash import dirhash
+
 from .allowance import trial_hash
 from .export import PRESENTATIONS
 
@@ -28,7 +30,8 @@ def comparison(dataset, job, agents):
         if view in views:
             raise ValueError(f"Repeated presentation: {name}")
         views[view] = name
-        expected[name] = trial_hash(config.parent)
+        # Harbor 0.30 hashes the full task, including the separate verifier and answers.
+        expected[name] = trial_hash(config.parent), dirhash(config.parent, "sha256")
     if not expected:
         raise ValueError("No tasks")
 
@@ -60,7 +63,7 @@ def comparison(dataset, job, agents):
             raise ValueError(f"Mixed system settings: {agent}")
         if (
             trial["verifier_environment_mode"] != "separate"
-            or meta["input_sha256"] != expected[name]
+            or (meta["input_sha256"], trial["task_checksum"]) != expected[name]
             or images.setdefault(name, meta["views"]) != meta["views"]
         ):
             raise ValueError(f"Mismatched inputs or verifier for {name}")
@@ -69,6 +72,7 @@ def comparison(dataset, job, agents):
             raise ValueError(f"Inconsistent verifier reward for {name}")
         results[agent][name] = {
             **score,
+            "task_checksum": trial["task_checksum"],
             "finish": meta["finish"],
             "seconds": meta["seconds"],
             "usage": context["model_usage"],

@@ -1,5 +1,6 @@
 # Host only, Python 3.12. No verifier or solver image needs these packages.
 harbor==0.30.0
+dirhash==0.5.0
 httpx==0.29.0
 pypdfium2==5.15.2
 pillow==13.0.0
