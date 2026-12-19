@@ -1,6 +1,6 @@
 # Run the Neon baseline in Harbor
 
-`examples/neon.yaml` runs **one direct vision trial per assigned presentation**. It replaces the no-op reader in `examples/pair.yaml`. To compare a private system, add its installed `import_path` as a second agent in a private copy of the YAML. Keep that system's source, model weights and credentials out of this repository and the Docker context.
+[neon.yaml](../examples/neon.yaml) configures **one direct vision trial per assigned presentation**. To compare a private system, add its installed `import_path` as a second agent in a private copy of `neon.yaml`. Keep that system's source, model weights and credentials out of this repository and the Docker context. The separate [pair.yaml](../examples/pair.yaml) uses two no-op agents for discovery only.
 
 ## Check locally before spending
 
@@ -14,9 +14,12 @@ export HARBOR_TELEMETRY=0 LITELLM_LOCAL_MODEL_COST_MAP=True
 pytest -q tests/test_neon.py tests/test_paired.py
 plansetbench ranked --out build/ranked
 harbor run -c examples/neon.yaml -n 2 --dry-run
+harbor run -c examples/pair.yaml -n 2 --dry-run
 ```
 
-Dry run checks discovery, not credentials or generation. For a pilot, export one task to a fresh directory instead and point the YAML and allowance at that directory. Never use a replay dataset, a user upload, or a private packet. Use only audited, redistributable benchmark inputs. This is a trusted host adapter, not a sandbox for untrusted agent code or arbitrary CAD parsers. Docker networking stays off and Harbor runs the verifier separately. The host only downloads `/app`, receives the brief and uploads the two deliverables. No tool call or verifier feedback goes back to the model.
+The [ranked export](development.md#export-one-harbor-dataset) needs a fresh destination. Skip that step if you already generated `build/ranked` from this checkout. Expect 34 trials for Neon and 68 for the two stand-ins. **Neither dry run executes a trial**, checks credentials or calls a model. To exercise Docker and the verifier without inference, [replay saved answers](development.md#check-scores-without-inference).
+
+For a pilot, export one task to a fresh directory instead and point the YAML and allowance at that directory. Never use a replay dataset, a user upload, or a private packet. Use only audited, redistributable benchmark inputs. This is a trusted host adapter, not a sandbox for untrusted agent code or arbitrary CAD parsers. Docker networking stays off and Harbor runs the verifier separately. The adapter downloads only `/app`, receives the brief and uploads the two deliverables. No tool call or verifier feedback goes back to the model.
 
 ## What reaches the model
 
@@ -36,10 +39,16 @@ harbor run -c examples/neon.yaml --jobs-dir build/jobs --job-name neon-01 -n 2 -
 
 Each single-use slot binds a solver name to a hash of the brief, filenames and bytes. A claimed slot stays spent on failure. Reusing the file cannot retry a trial. `--extra-calls` defaults to zero and caps additional requests by cooperating pipeline adapters. These limits count calls, **not dollars**. The metadata estimate for Vertex uses $3/M input and $15/M output including thinking at global list price, before caching, other provider costs or discounts. Check actual billing separately.
 
-For two agents, repeat `--agent` for the other solver when creating the allowance, then run the private pair config. For a completed paired job:
+For two agents, repeat `--agent` for the other solver when creating the allowance, then run the private pair config with a fresh job name such as `pair-01`.
+
+## Compare a completed pair
+
+Use the original, unchanged export and the agents' `name()` values. The report reads saved results offline.
 
 ```sh
 python -m plansetbench.paired build/ranked build/jobs/pair-01 neon-high SECOND_AGENT > build/paired.json
 ```
 
-Use the agents' `name()` values. The comparison refuses mismatched renders, mixed agent settings, duplicate attempts and controls. It keeps individual verifier metrics, groups the six Fold views into one project, separates archival cases, and withholds group means when a trial is missing or failed. The denominator is the supplied dataset. A pilot is not the full benchmark. Never quote Harbor's raw per-trial mean as building-level accuracy.
+Both systems must record matching hashes for the rendered views. The report also checks each scored trial against the brief and assigned files, the separate verifier mode and Harbor's full task checksum. **Changing the scorer or gold invalidates the comparison**, even if the drawings are unchanged. Mixed settings within a system, duplicate attempts and controls also invalidate it.
+
+The report keeps individual metrics, counts the six Fold views as one project and reports the four archival scans separately. A missing or failed trial withholds the affected group's means. The supplied dataset defines the denominator. Label a pilot as such and never quote Harbor's raw per-trial mean as building-level accuracy.

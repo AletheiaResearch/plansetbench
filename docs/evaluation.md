@@ -83,7 +83,19 @@ cat build/jobs/*/*/verifier/score.json
 
 ## Hugging Face Datasets
 
-Export locally, then load only the assigned Parquet file in the solver's environment. This example loads the warped view on the evaluator machine to inspect it.
+The [solver dataset](https://huggingface.co/datasets/AletheiaResearch/plansetbench) has **35 rows in nine configurations**. The six Fold formats and `smoke` use `test`. The 24 [development PDFs](development.md#load-the-development-split-offline) and four [archive scans](archive.md#run-offline) use `dev`. Pin the dataset revision separately from the row's scorer version. For example, on the evaluator machine:
+
+```python
+from datasets import load_dataset
+
+revision = "d1ee5918201dc4e5ae759cb2294ae6d6fa2a324c"
+rows = load_dataset("AletheiaResearch/plansetbench", "archive", split="dev", revision=revision)
+assert len(rows) == 4
+```
+
+Give the solver only one row's instruction and named file bytes. Keep the dataset cache, alternate views and Git checkout out of reach. The Git repository includes the development answers and controls. The Hugging Face dataset does not.
+
+For offline use, export locally. The default export covers Fold and the smoke test. This example inspects the warped view without contacting the Hub.
 
 ```sh
 plansetbench parquet --out build/parquet
@@ -98,9 +110,7 @@ print(row["instruction"])
 PY
 ```
 
-Each task row contains the instruction and named file bytes. The separate `build/parquet/verifier/data/test.parquet` stores one answer per project. Join on both `task_id` and `version` in a trusted evaluator. Write `cad_json` and `rooms_csv` to `cad.json` and `rooms.csv` under a directory named after the task for `--gold`. Keep the evaluator's dataset cache private.
-
-For a future **development** release, publish only the contents of `build/parquet/tasks/` under `AletheiaResearch/plansetbench` with a version tag. For example, `load_dataset("AletheiaResearch/plansetbench", revision="v0.3.0", data_files={"test": "warped/data/test.parquet"}, split="test")` would select one view. Pin the corresponding scorer and a separate private verifier store to the same version. The exporter uploads nothing. A public repository with all views is unsuitable for blind testing: the evaluator must isolate the assigned files and prevent access to alternate views.
+The separate `build/parquet/verifier/data/test.parquet` stores one answer per project. Join on both `task_id` and `version` in a trusted evaluator. Write `cad_json` and `rooms_csv` to `cad.json` and `rooms.csv` under a directory named after the task for `--gold`. Record the Git commit with the dataset revision so another evaluator can reproduce the run. The exporter uploads nothing.
 
 ## Reproduce and audit the inputs
 
@@ -108,4 +118,4 @@ The [design source](../authoring/fold.py) uses different partitions on each leve
 
 With `uv sync --locked --group author` and GNU LibreDWG 0.15 on `PATH`, run `python authoring/build.py --verify`. It checks issued gold against the design, native PDF paths and text, image-only scans, raster pixels, deterministic damage and the input hashes. It reads all DXF and R2000 DWG sheets back with ezdxf and `dwgread` and compares linework, text, angles, colours and weights to the visible ink. It checks layers, entity metadata and known answer markers. Run without `--verify` to rewrite inputs, hashes and gold with `dxf2dwg`. Use the checked-in bytes for comparisons. The smoke [source SVG](../verifier/sheet-001/source.svg) stays with its verifier.
 
-Before a blind release, hold out unrelated buildings and drawing styles, keep all views of each building in the same split, review the drawings and gold independently, and calibrate tolerances against human reconstructions. Freeze budgets and run actual systems on unseen projects. Publish the engine from a clean history: this private checkout includes answers, tests and generators.
+Before a blind release, hold out unrelated buildings and drawing styles, keep all views of each building in the same split, review the drawings and gold independently, and calibrate tolerances against human reconstructions. Freeze budgets and run actual systems on unseen projects. Store held-out answers separately from the public development controls.

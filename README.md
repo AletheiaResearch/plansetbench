@@ -2,15 +2,17 @@
 
 **Can a system reconstruct a building when the drawings disagree?** PlanSetBench scores editable CAD and a linked room matrix. It reports results separately for vision models, tool-using agents and full pipelines.
 
-[Run locally](#run-locally) · [Private PDF intake](docs/packets.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
+[Run locally](#run-locally) · [Private PDF intake](docs/packets.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Neon and paired runs](docs/harbor-agents.md) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
 
-## Local development set · 24 drawing sets and four archival scans
+## Development set · 24 drawing sets and four archival scans
 
 The [inventory](development/inventory.csv) covers eight Swiss Dwellings floors, eight original coordination sets and eight original spatial challenges. The Swiss plots adapt real geometry under CC BY 4.0. All five-sheet issues are generated. Try [Hinge](development/tasks/swiss-hinge/issue.pdf), [Clinic](development/tasks/coord-clinic/issue.pdf) or [Fan](development/tasks/space-fan/issue.pdf).
 
 The [archive](docs/archive.md) adds four full sheets from the Historic American Buildings Survey. Try [Coyne](archive/tasks/archive-coyne/sheet.png) for paired floors or [Potts](archive/tasks/archive-potts/sheet.png) for boxed room numbers. Reconstruct what the scan shows. Report the four scans separately because their drawings lack room schedules and their tolerances differ.
 
-After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports **34 Harbor tasks for 29 projects**: 24 PDFs, six presentations of Fold 01 and four archival sheets. See the [development guide](docs/development.md) for paired discovery, scoring, provenance and limitations. This local collection stays separate from the public v0.3.0 solver data. It is development material, not a blind test.
+After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports **34 Harbor tasks for 29 projects**: 24 PDFs, six presentations of Fold 01 and four archival sheets. See the [development guide](docs/development.md) for paired discovery, scoring, provenance and limitations.
+
+The [Hugging Face dataset](https://huggingface.co/datasets/AletheiaResearch/plansetbench) contains these 34 inputs and one unranked smoke test. This Git repository includes reference answers and controls so anyone can reproduce the scores. **Give each solver only its assigned brief and files.** Report results as development measurements, not blind evaluations.
 
 ## Bay 02 · Which plan governs?
 
@@ -76,7 +78,7 @@ These **saved-answer controls** start from the issued design and introduce speci
 
 Give each solver a fresh workspace with just the two staged files for Bay 02, or the [Fold 01 instruction](tasks/fold-01/instruction.md) and its assigned sheets. Keep the checkout and reference answers on the evaluator machine. The [evaluation guide](docs/evaluation.md) covers run manifests, track rules, scoring tolerances, local Parquet and separate Harbor verification.
 
-**The v0.3.0 release has two original synthetic projects.** Bay 02 counts once for the whole packet and stays local. Fold 01 counts once across all six presentations and needs all six runs for a project score. The default Parquet export still covers just Fold 01 and the smoke test. Blind comparisons need independently reviewed, unseen buildings and real solver trials. The benchmark uses no client drawings or proprietary engine code.
+Bay 02 stays outside Harbor and Parquet. Fold 01 counts once across all six presentations and needs all six runs for a project score. The default Parquet export covers Fold 01 and the smoke test. Export the [24 PDFs](docs/development.md#load-the-development-split-offline) and [four scans](docs/archive.md#run-offline) separately. The benchmark uses no client drawings or proprietary engine code.
 
 ### Unranked smoke test
 
