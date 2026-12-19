@@ -1,108 +1,60 @@
-# PlanSetBench v0.1.0
+![PlanSetBench](brand/banner.png)
 
-PlanSetBench scores architectural drawing reconstruction and coordination from saved files. Every solver gets the [same raster plan](tasks/sheet-001/plan.png) and [output contract](tasks/sheet-001/instruction.md). It returns **`cad.json`** (neutral wall centerlines, typed openings and rectangular rooms in millimetres) and **`rooms.csv`** (room ID, number, name and area). A correct list of room numbers earns less credit if the numbers refer to the wrong footprints.
+**Can a system reconstruct a building when the drawings disagree?** PlanSetBench scores editable CAD and a linked room matrix. It reports results separately for vision models, tool-using agents and full pipelines.
 
-This private first slice has one original, fully dimensioned synthetic sheet. It uses no client drawings, proprietary code, model APIs or online judge. It tests the evaluation path. One sheet cannot establish which system performs best.
+[Run locally](#run-locally) · [Output contract](tasks/fold-01/instruction.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
 
-## Run the controls offline
+## Fold 01 · Two floors, four sheets, one building
 
-From the repository root, use Python 3.11+ and [uv](https://docs.astral.sh/uv/). `uv sync --locked` installs the CLI, data dependencies and tests. After that initial download, the following commands work offline. Use fresh output directories to avoid mixing runs.
+| A101 · Plotted plan | A101 · Warped field copy |
+| :---: | :---: |
+| [![Lower floor with angled walls, dashed spans and a survey grid](tasks/fold-01/raster/A101.png)](tasks/fold-01/raster/A101.png) | [![The same plan after perspective distortion, curling, a crease and compression](tasks/fold-01/warped/A101.jpg)](tasks/fold-01/warped/A101.jpg) |
+
+A dashed gap could be a cased opening or a sliding door. The [detail sheet](tasks/fold-01/raster/A501.png) tells them apart and moves a wall on the [upper floor](tasks/fold-01/raster/A102.png), changing three room areas. The [schedule](tasks/fold-01/raster/A601.png) predates both plans. Which room numbers, uses and finishes still apply?
+
+Each run receives **one presentation**: [vector PDF](tasks/fold-01/vector/set.pdf), [DXF](tasks/fold-01/dxf), [DWG](tasks/fold-01/dwg), [PNG](tasks/fold-01/raster), [scanned PDF](tasks/fold-01/scan/set.pdf) or [warped JPEG](tasks/fold-01/warped). The solver aligns both floors to a common grid and returns two files:
+
+- `cad.json` with wall axes and widths in millimetres, 60 openings classified by type and 28 room polygons.
+- `rooms.csv` with each room's number, name, finish and area linked to its polygon by level and local ID.
+
+## Run locally
+
+From the repository root, use Python 3.11+ and [uv](https://docs.astral.sh/uv/). The first sync installs the CLI, tests and drawing tools. The remaining commands work offline and make no model calls. Use a fresh output directory.
 
 ```sh
-uv sync --locked
+uv sync --locked --group author
 . .venv/bin/activate
-python examples/make_controls.py build/runs
-plansetbench score --gold verifier/sheet-001 build/runs/false-door
-plansetbench compare --gold verifier/sheet-001 build/runs/*
+python authoring/controls.py build/runs
+plansetbench score --gold verifier/fold-01 build/runs/dash-is-door
+plansetbench compare --gold verifier/fold-01 build/runs/* > build/comparison.json
 pytest -q
 ```
 
-The control generator copies the reference on the verifier machine and changes one property at a time. These are **saved-output controls**, not model measurements.
+These **saved-answer controls** start from the issued design and introduce specific mistakes. They check the scorer. They do not measure any model's ability to read the drawings.
 
-| Control | Walls | Openings | Rooms | Coordination | Score |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Correct reconstruction | 1 | 1 | 1 | 1 | 1.000000 |
-| Dashed cased opening drawn as a door | 1 | 2/3 | 1 | 1 | 0.916667 |
-| Seminar and Archive numbers swapped | 1 | 1 | 1 | 1/3 | 0.833333 |
+| Fold 01 control | Geometry | Opening types | Coordination | Score |
+| --- | ---: | ---: | ---: | ---: |
+| Issued design | 1.000 | 1.000 | 1.000 | **1.000000** |
+| Swap two room numbers | 1.000 | 1.000 | 0.929 | **0.975600** |
+| Ignore the wall and slider changes | 0.950 | 0.958 | 0.893 | **0.933361** |
+| Use the old room schedule | 1.000 | 1.000 | 0.643 | **0.863054** |
+| Trace heavy DXF strokes as wall axes | 0.572 | 1.000 | 1.000 | **0.829972** |
+| Shift the drawing 80 mm east | 0.565 | 1.000 | 1.000 | **0.826774** |
+| Call every dashed opening a door | 1.000 | 0.431 | 1.000 | **0.755282** |
+| Reuse the lower plan upstairs | 0.803 | 0.771 | 0.607 | **0.721674** |
+| Submit only the lower floor | 0.666 | 0.651 | 0.667 | **0.661366** |
 
-## Compare saved runs within tracks
+## Compare saved outputs
 
-Give the solver **only** the PNG and instruction in `tasks/sheet-001/`. Keep the checkout, verifier files, tests, other runs and Harbor job directories on the evaluator side. Do not let a solver read the reference or use its score to revise a submission. Each system must produce the same two files without human correction. The CLI evaluates files and never invokes a solver.
+Give each solver the [instruction](tasks/fold-01/instruction.md) and only its assigned sheets in a fresh workspace. Keep the checkout and reference answers on the evaluator machine. The [evaluation guide](docs/evaluation.md) covers run manifests, track rules, scoring tolerances, local Parquet and separate Harbor verification.
 
-| Track | Allowed method |
-| --- | --- |
-| `vision` | General-purpose vision model, direct response, no external tools. Save the two outputs verbatim. |
-| `agent` | Agent that chooses tools, inspects their results and iterates. |
-| `pipeline` | End-to-end processing system, such as Spark, including its own conversion to the contract. |
+**v0.2.0 is a private synthetic pilot.** Fold 01 counts as one project across all six presentations. A project score requires all six runs. A blind comparison still needs independently reviewed, unseen buildings and real solver trials. The benchmark uses no client drawings or proprietary engine code.
 
-The evaluator adds `run.json` next to each pair of outputs. Use a unique system label within the track, including the model or pipeline revision. Record tool access, time and call budgets with each experiment and keep them fixed within a comparison. Track declarations come from the evaluator; the scorer cannot infer them from the files.
+### Unranked smoke test
 
-```json
-{"version":"0.1.0","task_id":"sheet-001","track":"vision","system":"reader@1"}
-```
-
-```sh
-plansetbench compare --gold verifier/sheet-001 runs/reader runs/agent runs/pipeline > comparison.json
-```
-
-`compare` checks the task ID against the gold directory name and the version against the installed scorer. It rejects unknown tracks and duplicate names within a track. The JSON groups scores by track and system, with no pooled ranking. Reserve `control` for fixtures. `score` needs no manifest, so you can also point it directly at a Harbor trial's `artifacts/logs/artifacts/` directory.
-
-## What counts as a match
-
-The [scorer](src/plansetbench/scoring.py) gives each component 25% weight. It computes F1 as twice the matched amount divided by the total expected plus submitted amount, with 1 for two empty sets. It averages the unrounded components and reports six decimal places of precision.
-
-* Walls: count overlapping millimetres on each exact centerline once. Splitting or reversing a wall costs nothing. Duplicate length, filled gaps and missing pieces cost credit.
-* Openings: match both kind and jamb-to-jamb span, ignoring direction.
-* Rooms: match the exact rectangular bounds, ignoring local IDs.
-* Coordination: join each CSV row to its CAD bounds by ID, then match bounds, number, name and area together. Names ignore case, numbers retain leading zeros and areas compare as decimals. An unlinked row cannot match.
-
-Items match one-to-one. Extra items count against precision. The printed dimensions make exact integer coordinates feasible here. This version does not score line thickness, swing handedness or native CAD formats. A missing or malformed output, symlink or file over 1 MiB scores zero with a diagnostic. An unreadable reference or incompatible run manifest stops the CLI with a nonzero exit status.
-
-## Load local Parquet with Hugging Face Datasets
+[Sheet 001](tasks/sheet-001/plan.png) checks the scoring setup with three rooms and a [simpler contract](tasks/sheet-001/instruction.md). It contributes **zero** ranking projects. Expect 1.000000 for the reference, 0.916667 for a false door and 0.833333 for swapped numbers.
 
 ```sh
-plansetbench parquet --out build/parquet
-HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 python - <<'PY'
-from datasets import load_dataset
-
-tasks = load_dataset("parquet", data_files={"test": "build/parquet/tasks/data/test.parquet"}, split="test")
-row = tasks[0]
-print(row["task_id"], row["version"], len(row["plan_png"]))
-print(row["instruction"])
-PY
+python examples/make_controls.py build/smoke
+plansetbench compare --gold verifier/sheet-001 build/smoke/*
 ```
-
-The task row contains the full PNG bytes and instruction, with no paths back to the checkout. The separate `build/parquet/verifier/data/test.parquet` has `cad_json` and `rooms_csv` strings. Join on **both** `task_id` and `version` in a trusted evaluator. Write the strings to `cad.json` and `rooms.csv` under a directory named after the task to use `--gold`. Never give a solver the parent export directory or a cache that has loaded gold.
-
-For a future release, publish **only the contents of `build/parquet/tasks/`** as `AletheiaResearch/plansetbench`, tagged `v0.1.0`. Consumers could then use `load_dataset("AletheiaResearch/plansetbench", revision="v0.1.0", split="test")`. Keep the matching verifier export in a separate access-controlled store with the same tag, never another split of the task repository. Pin both revisions and the scorer for each run. These are proposed locations; the exporter writes locally and does not upload. This checkout and its history contain answers, including test fixtures. Do not make them public for a blind evaluation.
-
-## Export and run a Harbor task
-
-**Export only** (no Docker or Harbor required):
-
-```sh
-plansetbench harbor tasks/sheet-001 --gold verifier/sheet-001 --out build/harbor
-```
-
-`build/harbor/sheet-001/` is a trusted runner bundle. The solver image copies only `plan.png` into `/app`. Docker Compose disables container networking. Harbor provides the instruction and collects the two files from `/logs/artifacts/`. With `environment_mode = "separate"`, Harbor stages `tests/` (the same Python scorer and gold) in a fresh verifier container. The default export has no `solution/`. The pytest export check inspects this layout; it does **not** launch containers.
-
-**Actual execution** requires Docker, Compose, Buildx and Harbor 0.30.0. The initial setup can download Harbor and the pinned Python base image. Run the controls above first. These commands execute a no-output trial followed by three explicit oracle replays, without model calls:
-
-```sh
-export HARBOR_TELEMETRY=0 LITELLM_LOCAL_MODEL_COST_MAP=True
-uvx --from harbor==0.30.0 harbor run -e docker -a nop -p build/harbor/sheet-001 \
-  --jobs-dir build/jobs --job-name nop --no-stream
-for run in correct false-door swapped-numbers; do
-  plansetbench harbor tasks/sheet-001 --gold verifier/sheet-001 \
-    --out "build/replay/$run" --replay "build/runs/$run"
-  uvx --from harbor==0.30.0 harbor run -e docker -a oracle -p "build/replay/$run/sheet-001" \
-    --jobs-dir build/jobs --job-name "$run" --no-stream
-done
-cat build/jobs/*/*/verifier/score.json
-```
-
-`--replay` puts a selected saved answer in `solution/` for Harbor's oracle only. The oracle checks that the plan is available and `/tests/gold` is absent, then copies the saved files. Never use replay bundles for blind runs. Check `verifier/reward.txt` and the component scores in `verifier/score.json` under each trial. Expect zero for `nop` and the table values for the replays. This exercises isolation, artifact transfer and scoring, without measuring a model's ability to read the sheet.
-
-## Reproduce the drawing
-
-The hand-authored SVG stays with the verifier. To regenerate the checked-in raster, use Cairo, DejaVu Sans and `uvx --from cairosvg==2.9.1 cairosvg verifier/sheet-001/source.svg -o tasks/sheet-001/plan.png`. Use the checked-in PNG for comparisons so font rendering stays fixed.

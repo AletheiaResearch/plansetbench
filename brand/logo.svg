@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-44 -44 600 600" role="img" aria-label="PlanSetBench">
+  <path fill="#020408" d="M-44-44h600v600H-44z"/>
+  <path fill="#2698eb" d="M175.55 74.87l70-28A152 152 0 0 1 454 188v200l-70 28-24-200-40-90-60-27z"/>
+  <path fill="#0084d8" d="M380 217.6l74-29.6v200l-70 28h-4z"/>
+  <path fill="#f5faff" d="M80 416V216a152 152 0 0 1 304 0v200h-64V216a88 88 0 0 0-176 0v200z"/>
+  <path fill="#5b3fd6" d="M220 456l100-40v-80l-120 60v60z"/>
+  <path fill="#f5faff" d="M60 420l50-20v-28l50-20v-28l50-20v-28l50-20h65v94l-55 22v28l-50 20v4H60z"/>
+  <path fill="#7d56f4" d="M60 420h160v36H60zM110 372h160v28H110zM160 324h160v28H160zM210 276h110v28H210z"/>
+</svg>

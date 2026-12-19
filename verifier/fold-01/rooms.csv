@@ -1,0 +1,29 @@
+level,room_id,number,name,finish,area_m2
+01,zone-01,114,Prep,R2,11.40
+01,zone-02,116,Archive,E1,12.16
+01,zone-03,115,Intake,R2,23.56
+01,zone-04,101,Vestibule,S3,22.96
+01,zone-05,102,Briefing,C1,31.72
+01,zone-06,103,Studio,R2,38.84
+01,zone-07,100,Gallery,S3,45.36
+01,zone-08,104,Bay,S3,12.24
+01,zone-09,113,Stair,S3,23.20
+01,zone-10,112,Wash,E1,8.32
+01,zone-11,111,Service,E1,10.24
+01,zone-12,110,Wet lab,R2,32.20
+01,zone-13,109,Dry lab,R2,27.36
+01,zone-14,108,Workshop,E1,51.56
+02,zone-01,215,Edit,C1,14.40
+02,zone-02,216,Archive,E1,15.36
+02,zone-03,214,Study,C1,17.36
+02,zone-04,201,Breakout,S3,22.96
+02,zone-05,202,Studio,C1,24.96
+02,zone-06,203,Studio,R2,45.61
+02,zone-07,200,Gallery,S3,45.36
+02,zone-08,204,Bay,S3,12.24
+02,zone-09,213,Stair,S3,24.94
+02,zone-10,212,Wash,E1,7.54
+02,zone-11,211,Service,E1,9.28
+02,zone-12,209,Dry lab,R2,36.40
+02,zone-13,210,Sample room,E1,30.16
+02,zone-14,208,Library,C1,44.56

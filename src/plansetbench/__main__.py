@@ -4,12 +4,14 @@ import json
 from pathlib import Path
 
 from . import VERSION
-from .export import export_harbor, export_parquet
-from .scoring import load_plan, score
+from .challenge import Building
+from .export import PRESENTATIONS, export_harbor, export_parquet
+from .scoring import load_gold, score
 
 
 def compare(gold: Path, runs: list[Path]) -> dict:
-    reference = load_plan(gold)
+    reference = load_gold(gold)
+    ranking = isinstance(reference, Building)
     tracks = {}
     for run in runs:
         meta = json.loads((run / "run.json").read_text(encoding="utf-8"))
@@ -23,10 +25,29 @@ def compare(gold: Path, runs: list[Path]) -> dict:
         if track not in ("vision", "agent", "pipeline", "control"):
             raise ValueError(f"{run}: unknown track")
         group = tracks.setdefault(track, {})
-        if not isinstance(system, str) or not system.strip() or system in group:
-            raise ValueError(f"{run}: expected a unique system name within {track}")
-        group[system] = score(reference, run)
-    return {"version": VERSION, "task_id": gold.name, "tracks": tracks}
+        if not isinstance(system, str) or not system.strip():
+            raise ValueError(f"{run}: missing system name")
+        if not ranking:
+            if system in group or meta.get("presentation", "smoke") != "smoke":
+                raise ValueError(f"{run}: expected one smoke submission per system")
+            group[system] = score(reference, run)
+            continue
+        view = meta.get("presentation")
+        entry = group.setdefault(system, {"presentations": {}, "project_score": None})
+        results = entry["presentations"]
+        if not isinstance(view, str) or view not in PRESENTATIONS or view in results:
+            raise ValueError(f"{run}: unknown or repeated presentation")
+        results[view] = score(reference, run)
+        if results.keys() == PRESENTATIONS.keys():
+            entry["project_score"] = round(
+                sum(results[k]["score"] for k in PRESENTATIONS) / len(PRESENTATIONS), 6
+            )
+    return {
+        "version": VERSION,
+        "task_id": gold.name,
+        "ranking_projects": int(ranking),
+        "tracks": tracks,
+    }
 
 
 def main():
@@ -46,6 +67,9 @@ def main():
         "harbor", help="export a Harbor task without running it"
     )
     harbor.add_argument("task", type=Path, help="solver task directory")
+    harbor.add_argument(
+        "--presentation", choices=PRESENTATIONS, help="one input format for this run"
+    )
     harbor.add_argument(
         "--replay", type=Path, help="include a saved submission for oracle replay only"
     )
@@ -68,11 +92,13 @@ def main():
     try:
         match args.command:
             case "score":
-                result = score(load_plan(args.gold), args.submission)
+                result = score(load_gold(args.gold), args.submission)
             case "compare":
                 result = compare(args.gold, args.runs)
             case "harbor":
-                result = export_harbor(args.task, args.gold, args.out, args.replay)
+                result = export_harbor(
+                    args.task, args.gold, args.out, args.replay, args.presentation
+                )
             case "parquet":
                 result = export_parquet(args.tasks, args.verifier, args.out)
     except (OSError, ValueError, csv.Error, ImportError) as exc:
