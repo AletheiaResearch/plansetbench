@@ -4,7 +4,7 @@ Each [development project](../development/inventory.csv) has one PDF, a brief an
 
 | Group | Projects | Trials per system | What the solver must resolve |
 | --- | ---: | ---: | --- |
-| Swiss | 8 | 8 | Real residential geometry, including oblique walls, shared partitions, bath cores and net floor limits independent of nominal widths |
+| [Swiss](swiss.md) | 40 | 40 | Real residential geometry, including oblique walls, shared partitions, bath cores and net floor limits independent of nominal widths |
 | Coordination | 8 | 8 | Follow detail references to assemblies, bases and joints. Apply field changes to the right room keys despite stale numbers and uses. |
 | Spatial | 8 | 8 | Register rotated or reflected grids. Derive finishes from circulation, disconnected rooms, glazing, orientation or measured area. |
 | Competing plans | 32 | 32 | Choose between two differently issued A101 plans, locate jambs and apply the accepted opening types to a finish change. |
@@ -34,7 +34,7 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a nop -p build/ranked 
 uvx --offline --from harbor==0.30.0 harbor run -c examples/pair.yaml -n 2 --dry-run
 ```
 
-Expect **66 trials** with one agent and **132 trials** in the [two-agent job](../examples/pair.yaml). For the pilot alone, expect 34 and 68. Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
+Expect **98 trials** with one agent and **196 trials** in the [two-agent job](../examples/pair.yaml). For the pilot alone, expect 34 and 68. The expansion alone has 64 and 128. Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
 
 For a direct vision baseline, follow the [Neon host adapter guide](harbor-agents.md). The trusted host renders the assigned sheets and handles inference. The solver container has Python and no network. Never send private packets to remote inference.
 
@@ -93,7 +93,7 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a oracle -p build/orac
   -n 4 --jobs-dir build/jobs --job-name dev-replay --no-stream
 ```
 
-Expect 66 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
+Expect 98 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
 
 ## Load the development split offline
 
@@ -105,7 +105,7 @@ HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 python - <<'PY'
 from datasets import load_dataset
 path = 'build/dev/tasks/development/data/dev.parquet'
 rows = load_dataset('parquet', data_files={'dev': path}, split='dev')
-assert len(rows) == len(set(rows['task_id'])) == 56
+assert len(rows) == len(set(rows['task_id'])) == 88
 print(rows[0]['task_id'], rows[0]['files'][0]['name'])
 PY
 ```
@@ -116,7 +116,7 @@ Only the instruction and `files` for the assigned row go to the solver. Keep `bu
 
 The Swiss inputs adapt [Swiss Dwellings v3.0.0](https://doi.org/10.5281/zenodo.7788422) by Matthias Standfest, Michael Franzen, Yvonne Schröder, Luis Gonzalez Medina, Yarilo Villanueva Hernandez, Jan Hendrik Buck, Yen-Ling Tan, Milena Niedzwiecka and Rachele Colmegna (Archilyse AG), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep this credit with the adaptations, including derivative answers. The repository's software license does not replace the source attribution requirement.
 
-The [converter](../authoring/swiss.py) verifies Zenodo's archive checksum and reads only `geometries.csv`. The [inventory](../development/inventory.csv) records site, building, plan and floor. The eight selected floors share **zero site, building, plan or floor IDs** with the 48 known pilot and transfer groups. The private exclusion CSV remains outside Git and the datasets. Rebuilds require the archive and the local exclusion CSV, with columns `site_id,building_id,floor_id,plan_id`. The build rejects overlaps in each column separately.
+The [converter](../authoring/swiss.py) verifies Zenodo's archive checksum and reads only `geometries.csv`. The [inventory](../development/inventory.csv) records site, building, plan and floor. The [40 selected floors](swiss.md) share **zero site, building, plan or floor IDs** with the 48 known pilot and transfer groups. The private exclusion CSV remains outside Git and the datasets. Rebuilds require the archive and the local exclusion CSV, with columns `site_id,building_id,floor_id,plan_id`. The build rejects overlaps in each column separately.
 
 ```sh
 python authoring/development.py "$SWISS_ARCHIVE" "$LOCAL_EXCLUSIONS"

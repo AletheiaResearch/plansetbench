@@ -7,6 +7,38 @@ swiss-splayed-end,76,32,17,Baths and exterior rooms including loggias and balcon
 swiss-wet-cores,108,38,26,Baths and exterior rooms including loggias and balconies,11279,17186,39293,45747
 swiss-stepped-pair,76,31,18,Baths and exterior rooms including loggias and balconies,208,397,1048,1580
 swiss-elbow,110,47,23,Baths and exterior rooms including loggias and balconies,317,647,1797,2743
+swiss-taper,34,21,7,Baths and exterior rooms including loggias and balconies,186,374,981,1498
+swiss-knee,49,15,7,Baths and exterior rooms including loggias and balconies,3529,5411,15243,23760
+swiss-crossbar,47,16,8,Baths and exterior rooms including loggias and balconies,10129,14731,33393,39121
+swiss-raked-corner,39,16,8,Baths and exterior rooms including loggias and balconies,10579,15266,34551,39764
+swiss-half-round,44,15,10,Baths and exterior rooms including loggias and balconies,200,389,1023,1550
+swiss-bay-rhythm,59,20,8,Baths and exterior rooms including loggias and balconies,1797,2894,8209,13256
+swiss-folded-entry,61,17,8,Baths and exterior rooms including loggias and balconies,3262,4946,14304,22533
+swiss-sloping-gable,59,27,10,Baths and exterior rooms including loggias and balconies,3503,5385,15195,23733
+swiss-diagonal-link,47,14,9,Baths and exterior rooms including loggias and balconies,149,316,9101,14754
+swiss-twin-lobbies,54,18,12,Baths and exterior rooms including loggias and balconies,766,1665,4788,7472
+swiss-wraparound,72,28,15,Baths and exterior rooms including loggias and balconies,676,3127,9529,15360
+swiss-stair-well,82,23,13,Baths and exterior rooms including loggias and balconies,1156,3281,43091,49859
+swiss-pinch,55,29,16,Baths and exterior rooms including loggias and balconies,1003,2085,5752,9396
+swiss-cross-passage,76,20,16,Baths and exterior rooms including loggias and balconies,3845,5913,16247,24870
+swiss-deep-balconies,57,20,12,Baths and exterior rooms including loggias and balconies,780,1686,4849,7565
+swiss-bridge,74,34,16,Baths and exterior rooms including loggias and balconies,776,1676,6726,11118
+swiss-double-notch,61,24,14,Baths and exterior rooms including loggias and balconies,295,557,1505,2246
+swiss-saw-edge,113,44,20,Baths and exterior rooms including loggias and balconies,1038,2130,5885,9625
+swiss-bow-court,117,38,20,Baths and exterior rooms including loggias and balconies,338,709,2004,3009
+swiss-projecting-bays,95,29,18,Baths and exterior rooms including loggias and balconies,277,507,1343,2013
+swiss-broad-ends,95,35,17,Baths and exterior rooms including loggias and balconies,2326,3407,9505,15316
+swiss-paired-gables,65,29,17,Baths and exterior rooms including loggias and balconies,769,1666,4791,7477
+swiss-drum,86,26,18,Baths and exterior rooms including loggias and balconies,2269,3277,8977,14509
+swiss-flanked-gallery,91,44,21,Baths and exterior rooms including loggias and balconies,11892,18566,43791,50780
+swiss-corner-turn,99,39,21,Baths and exterior rooms including loggias and balconies,725,1557,6682,11035
+swiss-staggered-court,92,28,25,Baths and exterior rooms including loggias and balconies,11743,18329,42799,49503
+swiss-long-hall,127,51,26,Baths and exterior rooms including loggias and balconies,255,464,1213,47597
+swiss-alternating-bays,77,38,24,Baths and exterior rooms including loggias and balconies,690,2361,41020,47152
+swiss-central-return,88,32,27,Baths and exterior rooms including loggias and balconies,301,575,1570,2361
+swiss-service-spine,137,42,25,Baths and exterior rooms including loggias and balconies,924,1956,5353,8568
+swiss-linear-stack,97,52,28,Baths and exterior rooms including loggias and balconies,888,1897,5268,8397
+swiss-cross-wings,108,42,23,Baths and exterior rooms including loggias and balconies,1029,2116,5858,9574
 coord-clinic,82,38,13,All details using a coved base,,,,
 coord-archives,63,31,10,Every B1 build-up except metal skirting,,,,
 coord-atelier,62,28,11,Any reveal joint or metal base,,,,
