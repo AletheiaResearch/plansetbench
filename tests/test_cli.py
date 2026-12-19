@@ -378,11 +378,32 @@ DEV = ROOT / "development"
 ARCHIVE = ROOT / "archive"
 
 
+def test_pilot_and_expansion_are_disjoint_by_project(tmp_path):
+    suites = {}
+    for suite in ("pilot", "expansion"):
+        out = tmp_path / suite
+        report = json.loads(cli("ranked", "--suite", suite, "--out", out))
+        if suite == "pilot":
+            assert (report["ranking_projects"], report["trials"]) == (29, 34)
+        else:
+            assert report["ranking_projects"] == report["trials"]
+        suites[suite] = {
+            tomllib.loads(p.read_text())["metadata"]["project_id"]
+            for p in out.glob("*/task.toml")
+        }
+    assert "fold-01" in suites["pilot"] and "option-pavilion" in suites["expansion"]
+    assert suites["pilot"].isdisjoint(suites["expansion"])
+    assert suites["pilot"] | suites["expansion"] == {"fold-01"} | {
+        p.name for base in (DEV, ARCHIVE) for p in (base / "tasks").iterdir()
+    }
+
+
 def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
     out = tmp_path / "ranked"
     report = json.loads(cli("ranked", "--out", out))
-    assert (report["ranking_projects"], report["trials"]) == (29, 34)
     expected = {p.name for base in (DEV, ARCHIVE) for p in (base / "tasks").iterdir()}
+    assert report["ranking_projects"] == len(expected) + 1
+    assert report["trials"] == len(expected) + len(VIEWS)
     assert {p.name for p in out.iterdir()} == expected | {f"fold-01-{v}" for v in VIEWS}
     for path in out.iterdir():
         config = tomllib.loads((path / "task.toml").read_text())
@@ -415,7 +436,7 @@ def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "base,sheet,count", [(DEV, "issue.pdf", 24), (ARCHIVE, "sheet.png", 4)]
+    "base,sheet,count", [(DEV, "issue.pdf", 56), (ARCHIVE, "sheet.png", 4)]
 )
 def test_development_parquet_round_trip(tmp_path, base, sheet, count):
     from datasets import load_dataset
@@ -460,8 +481,11 @@ def test_development_parquet_round_trip(tmp_path, base, sheet, count):
         assert row["instruction"] == (task / "instruction.md").read_text()
         if base == DEV:
             pdf = PdfReader(task / sheet)
-            assert not pdf.attachments and len(pdf.pages) == 5
-            assert sorted(len(page.images) for page in pdf.pages) == [0, 0, 0, 0, 1]
+            scans = 2 if name.startswith("option-") else 1
+            assert not pdf.attachments and len(pdf.pages) == 4 + scans
+            assert (
+                sorted(len(page.images) for page in pdf.pages) == [0] * 4 + [1] * scans
+            )
         else:
             data = row["files"][0]["content"]
             assert data.startswith(b"\x89PNG\r\n\x1a\n")
@@ -546,7 +570,7 @@ def test_development_cases_score_independently(tmp_path):
     )
     with (DEV / "inventory.csv").open() as f:
         inventory = list(csv.DictReader(f))
-    assert len(inventory) == 24
+    assert sum(r["task_id"].startswith("option-") for r in inventory) == 32
     swiss = [r for r in inventory if r["task_id"].startswith("swiss-")]
     for field in ("site_id", "building_id", "plan_id", "floor_id"):
         assert len({int(row[field]) for row in swiss}) == len(swiss) == 8
@@ -569,6 +593,10 @@ def test_development_cases_score_independently(tmp_path):
                 assert detail["by_field"]["finish"] < 1 and detail["geometry"] == 1
             elif case == "false-doors":
                 assert detail["by_kind"]["cased"] == 0 and detail["coordination"] == 1
+            elif case == "wrong-proposal":
+                assert detail["coordination"] == 1
+                assert detail["by_tolerance"]["120mm"]["spans"] < 1
+                assert detail["by_kind"]["cased"] == detail["by_kind"]["sliding"] == 0
             elif case == "wrong-room":
                 assert detail["by_field"]["number"] == round(
                     1 - 2 / int(row["rooms"]), 6
@@ -576,7 +604,7 @@ def test_development_cases_score_independently(tmp_path):
             else:
                 assert detail["by_tolerance"]["35mm"]["rooms"] == 0
                 assert detail["by_tolerance"]["120mm"]["rooms"] == 1
-    assert len(shapes) == 24
+    assert len(shapes) == len(inventory)
     run = runs / "swiss-hinge/correct"
     (run / "run.json").write_text(
         json.dumps(

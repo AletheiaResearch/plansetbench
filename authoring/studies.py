@@ -7,6 +7,7 @@ from collections import defaultdict
 from itertools import pairwise
 from math import dist
 
+from alternates import OPTIONS
 from shapely import LineString, Polygon, union_all
 from shapely.ops import polygonize, polylabel
 
@@ -234,9 +235,9 @@ SPACE = {
 }
 
 
-def layout(name):
+def layout(name, *, reverse=False):
     paths = []
-    for run in (COORD | SPACE)[name]:
+    for run in (COORD | SPACE | OPTIONS)[name]:
         coords = [tuple(int(n) * 100 for n in pair.split(",")) for pair in run.split()]
         paths.append(LineString(coords if paths else coords + coords[:1]))
     faces = sorted(
@@ -282,6 +283,8 @@ def layout(name):
         start, end = list(map(round, a)), list(map(round, b))
         if edge in openings:
             kind = openings[edge]
+            if reverse:
+                kind = {"sliding": "cased", "cased": "sliding"}.get(kind, kind)
             length = dist(a, b)
             opening = min(
                 length - 600,
@@ -290,6 +293,8 @@ def layout(name):
             offset = (length - opening) * (
                 0.5 if kind == "window" else (0.35, 0.6)[i % 2]
             )
+            if reverse and len(boundary[edge]) == 2:
+                offset = length - opening - offset
             left, right = [
                 [round(x + (u - x) * d / length) for x, u in zip(a, b)]
                 for d in (offset, offset + opening)

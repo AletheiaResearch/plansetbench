@@ -20,6 +20,7 @@ def make_controls(out, collection):
                 "coord": "false-doors",
                 "space": "grid-drift",
                 "swiss": "wrong-room",
+                "option": "wrong-proposal",
             }[gold.name.split("-")[0]]
             errors = ("tender", error)
         for case in ("correct", *errors):
@@ -31,6 +32,8 @@ def make_controls(out, collection):
                     prior = list(csv.reader(f))
                 for row, old in zip(rows, prior, strict=True):
                     row[2:5] = old
+            elif case == "wrong-proposal":
+                cad["floors"] = [json.loads((gold / "alternate.json").read_text())]
             elif case == "wrong-room":
                 rows[0][2], rows[1][2] = rows[1][2], rows[0][2]
             elif case == "swapped-labels":

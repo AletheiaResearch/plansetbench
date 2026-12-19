@@ -104,6 +104,12 @@ def main():
         "ranked",
         help="export Fold, development PDFs and archival scans as one Harbor dataset",
     )
+    ranked.add_argument(
+        "--suite",
+        choices=("all", "pilot", "expansion"),
+        default="all",
+        help="all projects (default), original pilot, or projects outside the pilot",
+    )
     for command in (harbor, parquet, ranked):
         command.add_argument(
             "--out", type=Path, required=True, help="export destination"
@@ -133,7 +139,7 @@ def main():
             case "parquet":
                 result = export_parquet(args.tasks, args.verifier, args.out)
             case "ranked":
-                result = export_ranked(args.out)
+                result = export_ranked(args.out, args.suite)
     except (OSError, ValueError, csv.Error, ImportError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2, sort_keys=True))

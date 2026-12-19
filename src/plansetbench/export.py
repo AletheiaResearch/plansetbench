@@ -138,11 +138,11 @@ timeout_sec = 3600
     return {"exported": str(root), "oracle_replay": replay is not None}
 
 
-def export_ranked(out: Path):
+def export_ranked(out: Path, suite="all"):
     # Only explicit project IDs. Never discover inputs by walking the verifier tree.
     projects = {}
     for base, pattern in (
-        (Path("development"), r"(swiss|coord|space)-[a-z0-9-]+"),
+        (Path("development"), r"(swiss|coord|space|option)-[a-z0-9-]+"),
         (Path("archive"), r"archive-[a-z0-9-]+"),
     ):
         with (base / "inventory.csv").open() as f:
@@ -154,11 +154,27 @@ def export_ranked(out: Path):
         ):
             raise ValueError(f"invalid {base} inventory")
         projects.update(dict.fromkeys(ids, base))
+    views = PRESENTATIONS
+    if suite != "all":
+        pilot = set(Path("development/pilot.txt").read_text().splitlines())
+        if (
+            len(pilot) != 29
+            or "fold-01" not in pilot
+            or pilot - {"fold-01"} - projects.keys()
+        ):
+            raise ValueError("invalid pilot inventory")
+        projects = {
+            name: base
+            for name, base in projects.items()
+            if (name in pilot) == (suite == "pilot")
+        }
+        if suite == "expansion":
+            views = ()
     if out.exists():
         raise ValueError("choose a new Harbor dataset directory")
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as stage:
-        for view in PRESENTATIONS:
+        for view in views:
             export_harbor(
                 Path("tasks/fold-01"),
                 Path("verifier/fold-01"),
@@ -173,8 +189,8 @@ def export_ranked(out: Path):
         Path(stage).rename(out)
     return {
         "exported": str(out),
-        "ranking_projects": 1 + len(projects),
-        "trials": len(PRESENTATIONS) + len(projects),
+        "ranking_projects": bool(views) + len(projects),
+        "trials": len(views) + len(projects),
     }
 
 

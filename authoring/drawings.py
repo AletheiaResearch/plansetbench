@@ -8,6 +8,7 @@ from random import Random
 import cv2
 import numpy as np
 import pypdfium2 as pdfium
+from alternates import FIELD_COPY, OPTIONS
 from issuance import DETAILS, FINISH
 from PIL import Image
 from plot import Plot
@@ -162,6 +163,8 @@ def plan(p, job, mode, box):
             # Figured chain on external stations, plus the grid-to-grid controls.
             for i, values in enumerate([xs, ys]):
                 raw = sorted({s[j] for s in job.walls for j in (i, i + 2)})
+                if mode == "interiors" and job.name in OPTIONS:
+                    raw = sorted({p[i] for ring in job.rooms for p in ring})
                 dims = [values[0]]
                 for n in raw:
                     if min(n - dims[-1], values[-1] - n) * k > 24:
@@ -187,7 +190,11 @@ def plan(p, job, mode, box):
                     for a, b in pairwise(pts):
                         if dist(a, b) > 20:
                             p.l(*a, x, y, 0.37, 0.55)
-        for x, y, u, v, t in job.walls:
+        # Common backgrounds must not identify the accepted jamb positions.
+        runs = job.walls
+        if mode != "architecture" and job.name in OPTIONS:
+            runs = [[*a, *b, 0] for r in job.rooms for a, b in pairwise(r + r[:1])]
+        for x, y, u, v, t in runs:
             if mode == "architecture":
                 with p.view(k * x, k * y, angle=degrees(atan2(v - y, u - x))):
                     p.box(
@@ -351,12 +358,29 @@ def change(p, job):
         p.txt(102, 221 - 24 * j, t, 9)
 
 
+def plot_sheet(p, job, code):
+    sheet(p, job, code)
+    if code in ("A101", "I201"):
+        arch = code == "A101"
+        plan(p, job, "architecture" if arch else "interiors", (142, 203, 1050, 804))
+        p.caption(93, 96, 1, INDEX[code], "SEE GRID", 458)
+        note = (
+            "WALL FILLS AND OPENINGS - SEE D510"
+            if arch
+            else "BLACK LINE - MEASURED ROOM LIMIT   /   CIRCLES - DETAIL OVER SHEET"
+        )
+        p.txt(620, 96, note, 8.4)
+        if arch and job.name in OPTIONS:
+            p.txt(620, 72, "ALTERNATE SET OUT   /   SELECT PER SI03", 9, bold=True)
+    else:
+        {"A601": register, "D510": details, "SI03": change}[code](p, job)
+
+
 def scan(p, job, code):
     # Flatten the field copy before insertion so no clean text or vectors survive.
     data = io.BytesIO()
     q = Plot(data)
-    sheet(q, job, code)
-    (details if code == "D510" else register)(q, job)
+    plot_sheet(q, job, code)
     q.showPage()
     q.save()
     with pdfium.PdfDocument(data.getvalue()) as doc:
@@ -382,7 +406,7 @@ def scan(p, job, code):
     p.drawImage(ImageReader(jpeg), 0, 0, *SIZE)
 
 
-def draw(job, path):
+def draw(job, path, alternate=None):
     p = Plot(str(path))
     p.setTitle(job.name + " / design development")
     p.setAuthor(
@@ -390,31 +414,16 @@ def draw(job, path):
         if job.name in SOURCES
         else "PlanSetBench / original study"
     )
-    codes = list(INDEX)
+    pages = [(code, job) for code in INDEX]
+    if alternate:
+        pages.append(("A101", alternate))
     rng = Random(job.name)
-    rng.shuffle(codes)
+    rng.shuffle(pages)
     damaged = rng.choice(("A601", "D510"))
-    for code in codes:
-        if code == damaged:
-            scan(p, job, code)
-        else:
-            sheet(p, job, code)
-            if code in ("A101", "I201"):
-                arch = code == "A101"
-                plan(
-                    p,
-                    job,
-                    "architecture" if arch else "interiors",
-                    (142, 203, 1050, 804),
-                )
-                p.caption(93, 96, 1, INDEX[code], "SEE GRID", 458)
-                note = (
-                    "WALL FILLS AND OPENINGS - SEE D510"
-                    if arch
-                    else "BLACK LINE - MEASURED ROOM LIMIT   /   CIRCLES - DETAIL OVER SHEET"
-                )
-                p.txt(620, 96, note, 8.4)
-            else:
-                {"A601": register, "D510": details, "SI03": change}[code](p, job)
+    # Either the clean or the flattened A101 can govern, independent of page order.
+    field_copy = job if job.name in FIELD_COPY else alternate
+    for code, design in pages:
+        flatten = code == damaged or (code == "A101" and design is field_copy)
+        (scan if flatten else plot_sheet)(p, design, code)
         p.showPage()
     p.save()

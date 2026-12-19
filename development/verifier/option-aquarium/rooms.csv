@@ -1,0 +1,13 @@
+level,room_id,number,name,finish,area_m2
+01,R58,0127,Studio,WD1,34.56
+01,R95,0187,Studio,WD1,24.96
+01,R52,0175,Gallery,WD1,38.40
+01,R11,0168,Studio,RS3,30.24
+01,R50,0198,Studio,RF4,21.84
+01,R35,0181,Gallery,RF4,40.32
+01,R28,0179,Gallery,RF4,47.04
+01,R24,0192,Studio,RF4,30.24
+01,R12,0161,Studio,CT2,21.84
+01,R10,0176,Gallery,CP7,38.40
+01,R56,0172,Studio,WD1,34.56
+01,R98,0141,Studio,CT2,24.96

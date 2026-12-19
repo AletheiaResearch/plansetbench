@@ -4,12 +4,14 @@ import argparse
 import csv
 import hashlib
 import json
+from dataclasses import replace
 from pathlib import Path
 
+from alternates import OPTIONS, REVERSED
 from drawings import draw
 from fold import write_gold
 from issuance import issue
-from studies import COORD, SPACE
+from studies import COORD, SPACE, layout
 from swiss import FIELDS, SOURCES, read_floors
 
 ROOT = Path(__file__).resolve().parents[1] / "development"
@@ -43,7 +45,12 @@ Generated adaptation of [Swiss Dwellings v3.0.0](https://doi.org/10.5281/zenodo.
 
 def build(swiss):
     inventory = []
-    for family, collection in [("swiss", swiss), ("coord", COORD), ("space", SPACE)]:
+    for family, collection in [
+        ("swiss", swiss),
+        ("coord", COORD),
+        ("space", SPACE),
+        ("option", OPTIONS),
+    ]:
         for name in collection:
             task_id = family + "-" + name
             job = issue(name, swiss.get(name))
@@ -53,11 +60,20 @@ def build(swiss):
             if name in SOURCES:
                 scope = "Use the measured net limits, including keyed outdoor spaces. Do not infer them from the standardized wall widths. Unkeyed circulation and shafts are not rooms."
             instruction = BRIEF.format(name=name.replace("-", " ").title(), scope=scope)
+            alternate = None
+            write_gold(gold, [job.answers()])
+            if family == "option":
+                instruction += "\n## Competing plans\n\nTwo A101 proposals share the same room limits. SI03 identifies the governing proposal by one connection. Use I201 and D510 to resolve it. Take all wall runs and openings from that proposal alone and apply the finish rule to its connections. Neither page order nor print quality establishes precedence.\n"
+                walls, openings, *_ = layout(name, reverse=name not in REVERSED)
+                alternate = replace(job, walls=walls, openings=openings)
+                other, _ = alternate.answers()
+                (gold / "alternate.json").write_text(
+                    json.dumps(other, separators=(",", ":")) + "\n"
+                )
             (task / "instruction.md").write_text(
                 instruction + (CREDIT if name in SOURCES else "")
             )
-            draw(job, task / "issue.pdf")
-            write_gold(gold, [job.answers()])
+            draw(job, task / "issue.pdf", alternate)
             checks = {
                 n: hashlib.sha256((task / n).read_bytes()).hexdigest()
                 for n in ("issue.pdf", "instruction.md")

@@ -83,7 +83,7 @@ cat build/jobs/*/*/verifier/score.json
 
 ## Hugging Face Datasets
 
-The [solver dataset](https://huggingface.co/datasets/AletheiaResearch/plansetbench) has **35 rows in nine configurations**. The six Fold formats and `smoke` use `test`. The 24 [development PDFs](development.md#load-the-development-split-offline) and four [archive scans](archive.md#run-offline) use `dev`. Pin the dataset revision separately from the row's scorer version. For example, on the evaluator machine:
+The [pinned pilot](https://huggingface.co/datasets/AletheiaResearch/plansetbench/tree/d1ee5918201dc4e5ae759cb2294ae6d6fa2a324c) has **35 rows in nine configurations**. The six Fold formats and `smoke` use `test`. The original 24 [development PDFs](development.md#load-the-development-split-offline) and four [archive scans](archive.md#run-offline) use `dev`. Pin the dataset revision separately from the row's scorer version. For example, on the evaluator machine:
 
 ```python
 from datasets import load_dataset

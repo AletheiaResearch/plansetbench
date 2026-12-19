@@ -1,20 +1,31 @@
-# One Harbor job covers 29 projects
+# Keep the pilot separate from new projects
 
-The [inventory](../development/inventory.csv) adds 24 projects. Each has **one five-sheet PDF**, a solver brief and separate reference CAD and room matrix. Each PDF has four vector sheets and one flattened field copy with skew, shading, a crease and compression. The field copy carries a required schedule or detail. This is a development comparison, not a blind leaderboard.
+Each [development project](../development/inventory.csv) has one PDF, a brief and separate reference CAD and room matrix. Each PDF has four vector sheets and a flattened field copy of a required schedule or detail with skew, shading, a crease and compression. The competing-plan projects have a second flattened sheet. This is a development comparison, not a blind leaderboard.
 
 | Group | Projects | Trials per system | What the solver must resolve |
 | --- | ---: | ---: | --- |
 | Swiss | 8 | 8 | Real residential geometry, including oblique walls, shared partitions, bath cores and net floor limits independent of nominal widths |
 | Coordination | 8 | 8 | Follow detail references to assemblies, bases and joints. Apply field changes to the right room keys despite stale numbers and uses. |
 | Spatial | 8 | 8 | Register rotated or reflected grids. Derive finishes from circulation, disconnected rooms, glazing, orientation or measured area. |
+| Competing plans | 32 | 32 | Choose between two differently issued A101 plans, locate jambs and apply the accepted opening types to a finish change. |
 | Fold 01 | 1 | 6 | Recover one two-level design independently from each presentation. |
 | [Archive](archive.md) | 4 | 4 | Trace original HABS scans in sheet coordinates and link only visible labels and measured areas. Report separately. |
 
-Bay 02 is a separate, local-only project. It and all private [packets](packets.md) stay outside Harbor and Parquet. Sheet 001 is an unranked smoke test. Of the 29 eligible projects, eight adapt geometry from distinct Swiss sites and four use scans of different US buildings. The 16 new synthetic layouts have different envelopes or partition networks but share a plotting system. Do not treat shared templates as independently sampled real buildings.
+Bay 02 is a separate, local-only project. It and all private [packets](packets.md) stay outside Harbor and Parquet. Sheet 001 is an unranked smoke test. Distinct synthetic layouts share a plotting system. Do not treat them as independently sampled real buildings.
+
+## Which A101 governs?
+
+Each `option-` project has six shuffled sheets. Two alternative partition plans share the same room polygons. SI03 names the required connection between two fixed room keys. Locate the rooms on I201, check the keyed dashes against D510, then use **one complete A101**. The competing sheet moves the interior openings and exchanges cased passages and sliding doors. Common underlays show continuous room limits so they cannot settle the choice.
+
+In [Switchyard](../development/tasks/option-switchyard/issue.pdf), SI03 requires a sliding opening between R39 and R59. D510 identifies J1 as sliding. This selects the field copy on page 5 over the clean drawing on page 1. Lock the sliders, start in the room with the exterior swing and find the unreachable rooms. Apply the finish change to those rooms, independently of the number exchange. The [brief](../development/tasks/option-switchyard/instruction.md) specifies the output contract.
+
+The 32 original layouts include stepped footprints, angled facades, narrow wings and branching circulation. Half use the scanned plan and half the vector plan. Each of eight survey orientations occurs with both media and both opening layouts. The wrong plan changes the finish scope on every project. The `wrong-proposal` control isolates the geometry and opening penalty by keeping the correct register. Switchyard scores 0.598556 under that control and 0.693361 with only the old register. These are saved answers, not model runs.
 
 ## Export one Harbor dataset
 
 From the checkout root after [setup](../README.md#run-locally), use a fresh destination. Cache Harbor 0.30.0 first if working offline. The export creates one direct child per trial. Each includes the trusted verifier, so **never mount the dataset root in the solver**. Harbor stages only the assigned input files in `/app`, supplies the brief separately and runs the verifier in a separate environment. The solver writes `cad.json` and `rooms.csv` to `/logs/artifacts/`.
+
+Choose the suite before setting any paid allowance. `--suite pilot` selects the [original 29 projects](../development/pilot.txt) including all six Fold formats. `--suite expansion` selects only other projects. No project can appear in both. The default `all` includes both suites. Never add new trials to an existing job. Pin the Git revision and run every system on the same export with a fixed budget. If you tuned on the pilot, report it separately. Keep related buildings, crops, format variants, answers and traces out of training.
 
 ```sh
 plansetbench ranked --out build/ranked
@@ -23,13 +34,13 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a nop -p build/ranked 
 uvx --offline --from harbor==0.30.0 harbor run -c examples/pair.yaml -n 2 --dry-run
 ```
 
-Expect **34 trials** with one agent and **68 trials** in the [two-agent job](../examples/pair.yaml). Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
+Expect **66 trials** with one agent and **132 trials** in the [two-agent job](../examples/pair.yaml). For the pilot alone, expect 34 and 68. Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
 
 For a direct vision baseline, follow the [Neon host adapter guide](harbor-agents.md). The trusted host renders the assigned sheets and handles inference. The solver container has Python and no network. Never send private packets to remote inference.
 
 To compare Neon with Spark, add the separately installed pipeline adapter to a private copy of [neon.yaml](../examples/neon.yaml). Keep Spark code and credentials outside this checkout. Give each trial fresh state, record budgets and adapter versions, and check discovery with `--dry-run` before authorizing any calls. Use the same export for both systems and the [paired report](harbor-agents.md#compare-a-completed-pair). It checks the rendered images and the full Harbor task checksum, including the verifier and gold.
 
-Keep the [tracks](evaluation.md#compare-saved-runs) separate: direct vision, tool-using agent and full pipeline. For each system average the six Fold scores **first**, then average that project score with the 24 single-issue scores. Report a **separate archive mean** over the four real scans. Harbor's raw per-trial mean gives Fold six votes and mixes scoring rules. Withhold each group mean until all of its trials are accounted for. An invalid submission scores zero. A failed runner requires investigation.
+Keep the [tracks](evaluation.md#compare-saved-runs) separate: direct vision, tool-using agent and full pipeline. Where present, average the six Fold scores **first**, then average that project score with the single-issue scores. Report a **separate archive mean** over the real scans. Harbor's raw per-trial mean gives Fold six votes and mixes scoring rules. Withhold each group mean until all of its trials are accounted for. An invalid submission scores zero. A failed runner requires investigation.
 
 ## Publish a public build
 
@@ -64,7 +75,7 @@ for case in build/controls/*; do
 done
 ```
 
-Clinic gives **1.000000** for the issued submission, **0.813551** for the tender schedule and **0.899289** for calling the cased openings doors. Each new project has a correct replay, a tender replay and a targeted mistake. Swiss swaps two room numbers, coordination misclassifies cased openings and spatial shifts the whole drawing 80 mm east. These are verifier controls, not solver results.
+Clinic gives **1.000000** for the issued submission, **0.813551** for the tender schedule and **0.899289** for calling the cased openings doors. Each PDF has a correct replay, a tender replay and a targeted mistake. Swiss swaps two room numbers, coordination misclassifies cased openings, spatial shifts the whole drawing 80 mm east and competing plans uses the rejected A101. These are verifier controls, not solver results.
 
 **Actual Harbor execution** needs Docker, Compose, Buildx and the cached [base image](evaluation.md#harbor). The following builds a separate, evaluator-only replay dataset. The `solution` directories contain answers. Never reuse this dataset for model trials.
 
@@ -82,7 +93,7 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a oracle -p build/orac
   -n 4 --jobs-dir build/jobs --job-name dev-replay --no-stream
 ```
 
-Expect 34 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
+Expect 66 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
 
 ## Load the development split offline
 
@@ -94,7 +105,7 @@ HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 python - <<'PY'
 from datasets import load_dataset
 path = 'build/dev/tasks/development/data/dev.parquet'
 rows = load_dataset('parquet', data_files={'dev': path}, split='dev')
-assert len(rows) == len(set(rows['task_id'])) == 24
+assert len(rows) == len(set(rows['task_id'])) == 56
 print(rows[0]['task_id'], rows[0]['files'][0]['name'])
 PY
 ```

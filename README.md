@@ -4,15 +4,17 @@
 
 [Run locally](#run-locally) · [Private PDF intake](docs/packets.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Neon and paired runs](docs/harbor-agents.md) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
 
-## Development set · 24 drawing sets and four archival scans
+## Choose the pilot or the expanded set
 
-The [inventory](development/inventory.csv) covers eight Swiss Dwellings floors, eight original coordination sets and eight original spatial challenges. The Swiss plots adapt real geometry under CC BY 4.0. All five-sheet issues are generated. Try [Hinge](development/tasks/swiss-hinge/issue.pdf), [Clinic](development/tasks/coord-clinic/issue.pdf) or [Fan](development/tasks/space-fan/issue.pdf).
+The [pilot](development/pilot.txt) covers eight Swiss Dwellings floors, eight original coordination sets, eight spatial challenges, four archival sheets and six formats of Fold 01. Try [Hinge](development/tasks/swiss-hinge/issue.pdf), [Clinic](development/tasks/coord-clinic/issue.pdf) or [Fan](development/tasks/space-fan/issue.pdf). The Swiss plots adapt real geometry under CC BY 4.0. All five-sheet issues are generated.
 
-The [archive](docs/archive.md) adds four full sheets from the Historic American Buildings Survey. Try [Coyne](archive/tasks/archive-coyne/sheet.png) for paired floors or [Potts](archive/tasks/archive-potts/sheet.png) for boxed room numbers. Reconstruct what the scan shows. Report the four scans separately because their drawings lack room schedules and their tolerances differ.
+The expansion adds **32 competing-plan projects**. In [Switchyard](development/tasks/option-switchyard/issue.pdf) the cleaner of two architectural drawings might be the wrong one. A single opening identifies the accepted scheme. After choosing it, determine which rooms become unreachable when the sliding doors lock. See the [project inventory](development/inventory.csv) and [task guide](docs/development.md#which-a101-governs).
 
-After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports **34 Harbor tasks for 29 projects**: 24 PDFs, six presentations of Fold 01 and four archival sheets. See the [development guide](docs/development.md) for paired discovery, scoring, provenance and limitations.
+The [archive](docs/archive.md) uses full sheets from the Historic American Buildings Survey. Try [Coyne](archive/tasks/archive-coyne/sheet.png) for paired floors or [Potts](archive/tasks/archive-potts/sheet.png) for boxed room numbers. Report these scans separately because their drawings lack room schedules and their tolerances differ.
 
-The [Harbor Hub dataset](https://hub.harborframework.com/orgs/aletheia/datasets/plansetbench) packages the 34 ranked tasks with separate verifiers. The [Hugging Face dataset](https://huggingface.co/datasets/AletheiaResearch/plansetbench) contains the same solver inputs and one unranked smoke test. This Git repository includes reference answers and controls so anyone can reproduce the scores. **Give each solver only its assigned brief and files.** Report results as development measurements, not blind evaluations.
+After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports all 66 trials across 61 projects. Use `--suite pilot` for the original 34 trials or `--suite expansion` to exclude the pilot entirely. These exports make no model calls.
+
+The [pinned Hugging Face pilot](https://huggingface.co/datasets/AletheiaResearch/plansetbench/tree/d1ee5918201dc4e5ae759cb2294ae6d6fa2a324c) contains the original 34 inputs and one unranked smoke test. This Git repository includes reference answers and controls so anyone can reproduce the scores. **Give each solver only its assigned brief and files.** Report results as development measurements, not blind evaluations.
 
 ## Bay 02 · Which plan governs?
 
@@ -78,7 +80,7 @@ These **saved-answer controls** start from the issued design and introduce speci
 
 Give each solver a fresh workspace with just the two staged files for Bay 02, or the [Fold 01 instruction](tasks/fold-01/instruction.md) and its assigned sheets. Keep the checkout and reference answers on the evaluator machine. The [evaluation guide](docs/evaluation.md) covers run manifests, track rules, scoring tolerances, local Parquet and separate Harbor verification.
 
-Bay 02 stays outside Harbor and Parquet. Fold 01 counts once across all six presentations and needs all six runs for a project score. The default Parquet export covers Fold 01 and the smoke test. Export the [24 PDFs](docs/development.md#load-the-development-split-offline) and [four scans](docs/archive.md#run-offline) separately. The benchmark uses no client drawings or proprietary engine code.
+Bay 02 stays outside Harbor and Parquet. Fold 01 counts once across all six presentations and needs all six runs for a project score. The default Parquet export covers Fold 01 and the smoke test. Export the [development PDFs](docs/development.md#load-the-development-split-offline) and [archival scans](docs/archive.md#run-offline) separately. The benchmark uses no client drawings or proprietary engine code.
 
 ### Unranked smoke test
 

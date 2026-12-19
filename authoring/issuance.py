@@ -4,6 +4,7 @@ from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from random import Random
 
+from alternates import OPTIONS, ORDER, REVERSED
 from shapely import Polygon
 from studies import COORD, SPACE, layout
 
@@ -140,13 +141,39 @@ class Issue:
         return cad, rows
 
 
+def option_scope(links, marks, rng):
+    incident = defaultdict(set)
+    for kind, pair in links:
+        incident[kind].update(pair)
+    cased, sliding = incident["cased"], incident["sliding"]
+    entry = next(p[0] for k, p in links if k == "door" and len(p) == 1)
+    routes = distances(entry, links, locked=True)
+    rules = [
+        ("Rooms with a cased opening but no sliding leaf", cased - sliding),
+        ("Rooms with a sliding leaf but no cased opening", sliding - cased),
+        ("Rooms with both a window and a cased opening", cased & incident["window"]),
+        ("Rooms without a sliding leaf", set(range(len(marks))) - sliding),
+        (
+            "Unreachable from entry with sliding leaves locked",
+            set(range(len(marks))) - routes.keys(),
+        ),
+        (
+            "Exactly two crossings from entry by shortest route with sliders locked",
+            {i for i, n in routes.items() if n == 2},
+        ),
+    ]
+    return rng.choice(
+        [(text, scope) for text, scope in rules if 2 <= len(scope) <= len(marks) - 2]
+    )
+
+
 def issue(name, source=None):
     rng = Random(name)
     if source:
         walls, openings, spaces, fixtures = source
         names, rooms = zip(*spaces)
     else:
-        walls, openings, rooms, fixtures, links = layout(name)
+        walls, openings, rooms, fixtures, links = layout(name, reverse=name in REVERSED)
         names = (
             PROGRAMS[name].split()
             if name in COORD
@@ -164,9 +191,13 @@ def issue(name, source=None):
     ]
     current = [row.copy() for row in tender]
     basis = ((1, 0), (0, 1), (0, 0))
-    if name in SPACE:
-        rule, selected = zones(name, links, openings, rooms, marks)
-        index = list(SPACE).index(name)
+    if name in SPACE or name in OPTIONS:
+        if name in OPTIONS:
+            rule, selected = option_scope(links, marks, rng)
+            index = ORDER.index(name) % 8
+        else:
+            rule, selected = zones(name, links, openings, rooms, marks)
+            index = list(SPACE).index(name)
         x, y = [(0, 1), (-1, 0), (0, -1), (1, 0)][index % 4]
         basis = (
             (x, y),
@@ -224,6 +255,13 @@ def issue(name, source=None):
         n = rng.randrange(count)
         current[n][1] = "Records room" if name != "archives" else "Map vault"
         notices.append(f"At {marks[n]} revise use to {current[n][1]}")
+    if name in OPTIONS:
+        kind, (a, b) = rng.choice(
+            [(k, p) for k, p in links if k in ("sliding", "cased")]
+        )
+        notices.append(
+            f"Use only the A101 with a {kind} opening between {marks[a]} and {marks[b]}."
+        )
     return Issue(
         name,
         walls,

@@ -17,7 +17,7 @@ harbor run -c examples/neon.yaml -n 2 --dry-run
 harbor run -c examples/pair.yaml -n 2 --dry-run
 ```
 
-The [ranked export](development.md#export-one-harbor-dataset) needs a fresh destination. Skip that step if you already generated `build/ranked` from this checkout. Expect 34 trials for Neon and 68 for the two stand-ins. **Neither dry run executes a trial**, checks credentials or calls a model. To exercise Docker and the verifier without inference, [replay saved answers](development.md#check-scores-without-inference).
+The [ranked export](development.md#export-one-harbor-dataset) needs a fresh destination. Skip that step if you already generated `build/ranked` from this checkout. Expect one trial per exported task for Neon and two for the stand-ins. Add `--suite pilot` to `plansetbench ranked` to reproduce the initial 34 tasks or `--suite expansion` to exclude them. **Neither dry run executes a trial**, checks credentials or calls a model. To exercise Docker and the verifier without inference, [replay saved answers](development.md#check-scores-without-inference).
 
 For a pilot, export one task to a fresh directory instead and point the YAML and allowance at that directory. Never use a replay dataset, a user upload, or a private packet. Use only audited, redistributable benchmark inputs. This is a trusted host adapter, not a sandbox for untrusted agent code or arbitrary CAD parsers. Docker networking stays off and Harbor runs the verifier separately. The adapter downloads only `/app`, receives the brief and uploads the two deliverables. No tool call or verifier feedback goes back to the model.
 
@@ -56,4 +56,4 @@ python -m plansetbench.paired build/ranked build/jobs/pair-01 neon-high SECOND_A
 
 Both systems must record matching hashes for the rendered views. The report also checks each scored trial against the brief and assigned files, the separate verifier mode and Harbor's full task checksum. **Changing the scorer or gold invalidates the comparison**, even if the drawings are unchanged. Mixed settings within a system, duplicate attempts and controls also invalidate it.
 
-The report keeps individual metrics, counts the six Fold views as one project and reports the four archival scans separately. A missing or failed trial withholds the affected group's means. The supplied dataset defines the denominator. Label a pilot as such and never quote Harbor's raw per-trial mean as building-level accuracy.
+The report keeps individual metrics, counts the six Fold views as one project and reports archival scans separately. A missing or failed trial withholds the affected group's means. The supplied dataset defines the denominator. Label a pilot as such and never quote Harbor's raw per-trial mean as building-level accuracy.
