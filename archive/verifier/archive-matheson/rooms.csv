@@ -1,0 +1,11 @@
+level,room_id,number,name,finish,area_m2
+01,1,-,Bath,-,7.62
+01,2,-,Kitchen,-,16.19
+01,3,-,Bedroom 2,-,23.31
+01,4,-,Rear Foyer,-,16.12
+01,5,-,Dining,-,23.17
+01,6,-,Bath,-,3.70
+01,7,-,Bedroom 1,-,25.74
+01,8,-,Front Foyer,-,20.43
+01,9,-,Living,-,29.28
+01,10,-,Sitting,-,15.28

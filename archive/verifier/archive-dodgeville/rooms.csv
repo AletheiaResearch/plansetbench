@@ -1,0 +1,14 @@
+level,room_id,number,name,finish,area_m2
+01,1,-,Office,-,33.40
+01,2,-,Vault,-,9.84
+01,3,-,Vault,-,10.32
+01,4,-,Office,-,30.48
+01,5,-,Hall,-,64.85
+01,6,-,Office,-,33.57
+01,7,-,Vault,-,9.85
+01,8,-,Vault,-,10.34
+01,9,-,Office,-,30.52
+02,1,-,The Court Room,-,168.92
+02,2,-,Judge's Room,-,24.83
+02,3,-,Hall,-,17.90
+02,4,-,Jury Room,-,25.27

@@ -9,7 +9,7 @@ Each [development project](../development/inventory.csv) has one PDF, a brief an
 | Spatial | 8 | 8 | Register rotated or reflected grids. Derive finishes from circulation, disconnected rooms, glazing, orientation or measured area. |
 | Competing plans | 32 | 32 | Choose between two differently issued A101 plans, locate jambs and apply the accepted opening types to a finish change. |
 | Fold 01 | 1 | 6 | Recover one two-level design independently from each presentation. |
-| [Archive](archive.md) | 4 | 4 | Trace original HABS scans in sheet coordinates and link only visible labels and measured areas. Report separately. |
+| [Archive](archive.md) | 12 | 12 | Trace original HABS scans in sheet coordinates and link only visible labels and measured areas. Report separately. |
 
 Bay 02 is a separate, local-only project. It and all private [packets](packets.md) stay outside Harbor and Parquet. Sheet 001 is an unranked smoke test. Distinct synthetic layouts share a plotting system. Do not treat them as independently sampled real buildings.
 
@@ -34,7 +34,7 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a nop -p build/ranked 
 uvx --offline --from harbor==0.30.0 harbor run -c examples/pair.yaml -n 2 --dry-run
 ```
 
-Expect **98 trials** with one agent and **196 trials** in the [two-agent job](../examples/pair.yaml). For the pilot alone, expect 34 and 68. The expansion alone has 64 and 128. Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
+Expect **106 trials** with one agent and **212 trials** in the [two-agent job](../examples/pair.yaml). For the pilot alone, expect 34 and 68. The expansion alone has 72 and 144. Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
 
 For a direct vision baseline, follow the [Neon host adapter guide](harbor-agents.md). The trusted host renders the assigned sheets and handles inference. The solver container has Python and no network. Never send private packets to remote inference.
 
@@ -93,7 +93,7 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a oracle -p build/orac
   -n 4 --jobs-dir build/jobs --job-name dev-replay --no-stream
 ```
 
-Expect 98 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
+Expect 106 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
 
 ## Load the development split offline
 

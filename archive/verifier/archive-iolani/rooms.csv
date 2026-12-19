@@ -1,0 +1,15 @@
+level,room_id,number,name,finish,area_m2
+01,1,-,Training Off. Room,-,16.96
+01,2,-,Locker Room,-,43.23
+01,3,-,"Drill Hall ""B""",-,137.11
+01,4,-,Orderly Room,-,16.96
+01,5,-,Supply Room,-,33.40
+01,6,-,"Drill Hall ""A""",-,180.83
+01,7,-,Entrance Vestibule,-,30.14
+01,8,-,Hall,-,30.05
+01,9,-,Office,-,41.43
+01,10,-,Supply Room,-,32.90
+01,11,-,Divided into Offices,-,126.93
+01,12,-,Adjutant's Office,-,16.93
+01,13,-,Toilet,-,10.72
+01,14,-,Band Storage,-,16.76

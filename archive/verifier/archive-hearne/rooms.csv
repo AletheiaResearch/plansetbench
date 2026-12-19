@@ -1,0 +1,10 @@
+level,room_id,number,name,finish,area_m2
+01,1,-,Baggage Room,-,43.58
+01,2,-,Toilet,-,3.53
+01,3,-,Toilet,-,3.50
+01,4,-,Toilet,-,3.65
+01,5,-,Toilet,-,3.68
+01,6,-,Black Waiting Room,-,40.99
+01,7,-,White Waiting Room,-,26.64
+01,8,-,Electrician's Room,-,10.12
+01,9,-,Carrier Equipment for Communications,-,19.26

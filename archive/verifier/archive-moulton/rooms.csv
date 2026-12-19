@@ -1,0 +1,12 @@
+level,room_id,number,name,finish,area_m2
+01,1,-,Grand Jury Room,-,82.03
+01,2,-,Probate Office,-,82.24
+01,3,-,Vault,-,30.47
+01,4,-,Vault,-,30.70
+01,5,-,Sheriff's Office,-,23.41
+01,6,-,Hall,-,44.89
+01,7,-,Tax Office,-,23.49
+02,1,-,Court Room,-,163.76
+02,2,-,Witness Room,-,23.13
+02,3,-,Hall,-,44.96
+02,4,-,Witness Room,-,23.01

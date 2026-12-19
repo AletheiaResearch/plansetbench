@@ -391,8 +391,8 @@ def test_pilot_and_expansion_are_disjoint_by_project(tmp_path):
             tomllib.loads(p.read_text())["metadata"]["project_id"]
             for p in out.glob("*/task.toml")
         }
-    assert {"fold-01", "swiss-hinge"} <= suites["pilot"]
-    assert {"option-pavilion", "swiss-taper"} <= suites["expansion"]
+    assert {"fold-01", "swiss-hinge", "archive-coyne"} <= suites["pilot"]
+    assert {"option-pavilion", "swiss-taper", "archive-hearne"} <= suites["expansion"]
     assert suites["pilot"].isdisjoint(suites["expansion"])
     assert suites["pilot"] | suites["expansion"] == {"fold-01"} | {
         p.name for base in (DEV, ARCHIVE) for p in (base / "tasks").iterdir()
@@ -437,7 +437,7 @@ def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "base,sheet,count", [(DEV, "issue.pdf", 88), (ARCHIVE, "sheet.png", 4)]
+    "base,sheet,count", [(DEV, "issue.pdf", 88), (ARCHIVE, "sheet.png", 12)]
 )
 def test_development_parquet_round_trip(tmp_path, base, sheet, count):
     from datasets import load_dataset
