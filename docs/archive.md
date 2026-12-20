@@ -27,7 +27,7 @@ The [ordinary metrics](evaluation.md#scoring) apply with these differences:
 
 - Average geometry F1 at **90 and 200 mm**. The tighter band is about 6 to 11 pixels on these reductions. The second gives partial credit for imprecise jambs and axes. Require positive estimated widths for editable CAD but do not compare thicknesses. Opening classification still uses a 250 mm pairing limit and room records use 400 mm.
 - Score only the visible label columns above. Use `-` for unobserved fields, including all finishes. They neither add credit nor reduce it. An area must agree within **6% of the reference tracing and 2% of the submitted polygon**. Even an unlabeled enclosure needs its own correctly linked area. The trusted `issue.json` selects scan scoring, never a solver declaration.
-- Average the 12 project scores within each system and solver track. Never pool them with coordinated projects. The [full Harbor job](development.md#export-one-harbor-dataset) discovers both groups. For comparison to the original four-project trial, report the first four rows separately. Their scans, briefs and references are unchanged.
+- Report the 12-project diagnostic alongside the [full project-weighted mean](development.md#export-one-harbor-dataset). Each archive project contributes one vote to that mean. The three hotel PNGs use the same tolerances but have their own category. For comparisons to the pilot, the first four scans, briefs and references are unchanged.
 
 ## Run offline
 

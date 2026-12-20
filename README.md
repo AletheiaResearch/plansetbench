@@ -4,17 +4,21 @@
 
 [Run locally](#run-locally) · [Private PDF intake](docs/packets.md) · [Scoring](docs/evaluation.md#scoring) · [Harbor](docs/evaluation.md#harbor) · [Neon and paired runs](docs/harbor-agents.md) · [Hugging Face Datasets](docs/evaluation.md#hugging-face-datasets)
 
-## Choose the pilot or the expanded set
+## One ranked set, 114 projects
+
+PlanSetBench v0.4.0 gives every system the same [119 tasks](src/plansetbench/ranked.csv). Average the six presentations of Fold 01 first, then count every project once. The [paired report](docs/harbor-agents.md#compare-a-completed-pair) withholds the overall mean if a trial is missing, fails to run or differs from the frozen release. It also breaks down results by category.
 
 The [pilot](development/pilot.txt) covers eight Swiss Dwellings floors, eight original coordination sets, eight spatial challenges, four archival sheets and six formats of Fold 01. Try [Hinge](development/tasks/swiss-hinge/issue.pdf), [Clinic](development/tasks/coord-clinic/issue.pdf) or [Fan](development/tasks/space-fan/issue.pdf). The Swiss plots adapt real geometry under CC BY 4.0. All five-sheet issues are generated.
 
 The expansion adds **32 [Swiss Dwellings floors](docs/swiss.md)** and **32 competing-plan projects**. Trace the curved outdoor limits in [Half Round](development/tasks/swiss-half-round/issue.pdf) or reconcile 28 spaces with a scanned register in [Linear Stack](development/tasks/swiss-linear-stack/issue.pdf). In [Switchyard](development/tasks/option-switchyard/issue.pdf) the cleaner of two architectural drawings might be the wrong one. A single opening identifies the accepted scheme. After choosing it, determine which rooms become unreachable when the sliding doors lock. See the [project inventory](development/inventory.csv) and [task guide](docs/development.md#which-a101-governs).
 
-The expansion also adds **eight public-domain scans** to the [Historic American Buildings Survey archive](docs/archive.md). Try [Dodgeville](archive/tasks/archive-dodgeville/sheet.png) for paired floors, [Hearne](archive/tasks/archive-hearne/sheet.png) for oblique walls or [Gallipolis](archive/tasks/archive-gallipolis/sheet.png) for circled room letters. Report the 12 scans separately because these drawings lack room schedules and their tolerances differ.
+The expansion also adds **eight public-domain scans** to the [Historic American Buildings Survey archive](docs/archive.md). Try [Dodgeville](archive/tasks/archive-dodgeville/sheet.png) for paired floors, [Hearne](archive/tasks/archive-hearne/sheet.png) for oblique walls or [Gallipolis](archive/tasks/archive-gallipolis/sheet.png) for circled room letters.
 
-After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports all 106 trials across 101 projects. Use `--suite pilot` for the original 34 trials or `--suite expansion` for the 72 new ones. These exports make no model calls.
+The [lodging set](docs/lodging.md) adds **12 real hotel properties and one non-hotel renovation**. Match repeated room IDs to the correct floor at [Montrose](lodging/tasks/lodging-montrose/sheet.png), or trace the dormers at [Dennis](lodging/tasks/original-dennis/issue.pdf). The source drawings and reference traces are public. No client files enter the benchmark.
 
-The [pinned Hugging Face pilot](https://huggingface.co/datasets/AletheiaResearch/plansetbench/tree/d1ee5918201dc4e5ae759cb2294ae6d6fa2a324c) contains the original 34 inputs and one unranked smoke test. This Git repository includes reference answers and controls so anyone can reproduce the scores. **Give each solver only its assigned brief and files.** Report results as development measurements, not blind evaluations.
+After [setup](#run-locally), `plansetbench ranked --out build/ranked` exports the complete benchmark without model calls. Use `--suite pilot` for the original 34 trials or `--suite expansion` for the 85 new ones.
+
+[Harbor Hub](https://hub.harborframework.com/orgs/aletheia/datasets/plansetbench) packages the tasks with separate verifiers. [Hugging Face](https://huggingface.co/datasets/AletheiaResearch/plansetbench) provides the same briefs and drawings in `ranked`, plus an unranked `smoke` check. **Give each solver only its assigned brief and files.** Report results as public development measurements.
 
 ## Bay 02 · Which plan governs?
 
@@ -80,7 +84,7 @@ These **saved-answer controls** start from the issued design and introduce speci
 
 Give each solver a fresh workspace with just the two staged files for Bay 02, or the [Fold 01 instruction](tasks/fold-01/instruction.md) and its assigned sheets. Keep the checkout and reference answers on the evaluator machine. The [evaluation guide](docs/evaluation.md) covers run manifests, track rules, scoring tolerances, local Parquet and separate Harbor verification.
 
-Bay 02 stays outside Harbor and Parquet. Fold 01 counts once across all six presentations and needs all six runs for a project score. The default Parquet export covers Fold 01 and the smoke test. Export the [development PDFs](docs/development.md#load-the-development-split-offline) and [archival scans](docs/archive.md#run-offline) separately. The benchmark uses no client drawings or proprietary engine code.
+Bay 02 stays outside Harbor and Parquet. The local Parquet command defaults to Fold 01 and the smoke test. Export the [other three inventories](docs/development.md#publish-a-public-build) separately when building the combined dataset.
 
 ### Unranked smoke test
 

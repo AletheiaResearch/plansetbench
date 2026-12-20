@@ -64,7 +64,7 @@ Run the first command before the trial. Mount only its fresh output directory re
 After the trial the evaluator adds `run.json` beside the two outputs for `compare`. Copy `input_sha256` from the intake result. Keep [tracks and budgets](evaluation.md#compare-saved-runs) separate. Use one `packet` run per system per case. Never pool two distinct source revisions under a single ID.
 
 ```json
-{"version":"0.3.0","task_id":"local-01","presentation":"packet","input_sha256":"<verified digest>","track":"agent","system":"reader@1"}
+{"version":"0.4.0","task_id":"local-01","presentation":"packet","input_sha256":"<verified digest>","track":"agent","system":"reader@1"}
 ```
 
 Both scoring commands recheck the original PDF. Comparison also checks each run's declared checksum. Freeze the instruction, view record, labels and exclusions alongside the original because its hash covers PDF bytes only.

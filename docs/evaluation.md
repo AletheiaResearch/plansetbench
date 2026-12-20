@@ -1,4 +1,4 @@
-# Evaluating PlanSetBench v0.3.0
+# Evaluating PlanSetBench v0.4.0
 
 Run the [local example](../README.md#run-locally) first. For scoring, tests and Parquet alone, `uv sync --locked` suffices. Only the controls and drawing authoring tools need the `author` group. Use fresh output directories for each export.
 
@@ -20,7 +20,7 @@ Keep the input presentation, tool access, time and call limits fixed within each
 The evaluator adds `run.json` alongside the two files. The CLI trusts track and presentation declarations. Use a distinct `system` name per revision within each track.
 
 ```json
-{"version":"0.3.0","task_id":"fold-01","presentation":"warped","track":"agent","system":"reader@1"}
+{"version":"0.4.0","task_id":"fold-01","presentation":"warped","track":"agent","system":"reader@1"}
 ```
 
 ```sh
@@ -32,7 +32,9 @@ plansetbench compare --gold verifier/fold-01 runs/* > comparison.json
 
 ## Scoring
 
-Use the [archive rules](archive.md) for original HABS sheets. They use wider geometry bands, ignore unobserved columns and form a separate group. The `scan` presentation of Fold 01 is a generated PDF and stays under the ordinary rules below.
+The [full release](../src/plansetbench/ranked.csv) has one project-weighted mean and nine category diagnostics. Average the six Fold trials first, then average the 114 project scores. The [paired report](harbor-agents.md#compare-a-completed-pair) requires all 119 trials on identical inputs and verifiers. Do not average category means or raw trial scores.
+
+Use the [archive rules](archive.md) for the 12 standalone HABS PNGs and the three [hotel PNGs](lodging.md). They use wider geometry bands and ignore unobserved columns. The ten lodging PDFs use the ordinary rules below with a nominal 120 mm width, even when their pages contain survey scans. Fold 01's `scan` presentation also follows the ordinary rules.
 
 The [offline scorer](../src/plansetbench/challenge.py) works in millimetres on the latest issue. It compares geometry within each level and uses all levels' matches and totals for F1: twice the matched amount divided by the expected plus submitted amount. Two empty sets receive 1. Extra items reduce precision. Missing items reduce recall.
 
@@ -83,14 +85,16 @@ cat build/jobs/*/*/verifier/score.json
 
 ## Hugging Face Datasets
 
-The [pinned pilot](https://huggingface.co/datasets/AletheiaResearch/plansetbench/tree/d1ee5918201dc4e5ae759cb2294ae6d6fa2a324c) has **35 rows in nine configurations**. The six Fold formats and `smoke` use `test`. The original 24 [development PDFs](development.md#load-the-development-split-offline) and four [archive scans](archive.md#run-offline) use `dev`. Pin the dataset revision separately from the row's scorer version. For example, on the evaluator machine:
+The [public dataset](https://huggingface.co/datasets/AletheiaResearch/plansetbench) defaults to `ranked/test`. This view reads all 119 ranked rows from the nine underlying configurations. Do not append those configurations again. `smoke/test` is separate. Pin the release revision independently of the scorer version. On the evaluator machine:
 
 ```python
 from datasets import load_dataset
 
-revision = "d1ee5918201dc4e5ae759cb2294ae6d6fa2a324c"
-rows = load_dataset("AletheiaResearch/plansetbench", "archive", split="dev", revision=revision)
-assert len(rows) == 4
+rows = load_dataset(
+    "AletheiaResearch/plansetbench", "ranked", split="test", revision="v0.4.0"
+)
+assert len(rows) == len(set(zip(rows["task_id"], rows["presentation"]))) == 119
+assert len(set(rows["task_id"])) == 114 and all(rows["ranking"])
 ```
 
 Give the solver only one row's instruction and named file bytes. Keep the dataset cache, alternate views and Git checkout out of reach. The Git repository includes the development answers and controls. The Hugging Face dataset does not.

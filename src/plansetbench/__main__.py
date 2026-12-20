@@ -102,7 +102,7 @@ def main():
     parquet.add_argument("--verifier", type=Path, default=Path("verifier"))
     ranked = commands.add_parser(
         "ranked",
-        help="export Fold, development PDFs and archival scans as one Harbor dataset",
+        help="export Fold, development, archive and lodging as one Harbor dataset",
     )
     ranked.add_argument(
         "--suite",

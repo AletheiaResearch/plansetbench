@@ -1,4 +1,4 @@
-# Keep the pilot separate from new projects
+# One ranked set with a reproducible pilot
 
 Each [development project](../development/inventory.csv) has one PDF, a brief and separate reference CAD and room matrix. Each PDF has four vector sheets and a flattened field copy of a required schedule or detail with skew, shading, a crease and compression. The competing-plan projects have a second flattened sheet. This is a development comparison, not a blind leaderboard.
 
@@ -9,7 +9,10 @@ Each [development project](../development/inventory.csv) has one PDF, a brief an
 | Spatial | 8 | 8 | Register rotated or reflected grids. Derive finishes from circulation, disconnected rooms, glazing, orientation or measured area. |
 | Competing plans | 32 | 32 | Choose between two differently issued A101 plans, locate jambs and apply the accepted opening types to a finish change. |
 | Fold 01 | 1 | 6 | Recover one two-level design independently from each presentation. |
-| [Archive](archive.md) | 12 | 12 | Trace original HABS scans in sheet coordinates and link only visible labels and measured areas. Report separately. |
+| [Archive](archive.md) | 12 | 12 | Trace original HABS scans in sheet coordinates and link only visible labels and measured areas. |
+| [Hotel PDFs](lodging.md) | 9 | 9 | Register measured plans and reconcile multi-sheet surveys. |
+| [Hotel scans](lodging.md) | 3 | 3 | Recover scoped spaces in raster panels and match room records. |
+| [Renovation](lodging.md) | 1 | 1 | Match a staff core to its schedule in an original vector set. |
 
 Bay 02 is a separate, local-only project. It and all private [packets](packets.md) stay outside Harbor and Parquet. Sheet 001 is an unranked smoke test. Distinct synthetic layouts share a plotting system. Do not treat them as independently sampled real buildings.
 
@@ -34,13 +37,13 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a nop -p build/ranked 
 uvx --offline --from harbor==0.30.0 harbor run -c examples/pair.yaml -n 2 --dry-run
 ```
 
-Expect **106 trials** with one agent and **212 trials** in the [two-agent job](../examples/pair.yaml). For the pilot alone, expect 34 and 68. The expansion alone has 72 and 144. Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
+Expect **119 trials** with one agent and **238 trials** in the [two-agent job](../examples/pair.yaml). For the pilot alone, expect 34 and 68. The expansion alone has 85 and 170. Both dry runs check discovery only. `-n 2` limits concurrency. It does not select two systems. The example uses two no-op stand-ins. It needs no provider keys and tests neither model access nor conversion tools.
 
 For a direct vision baseline, follow the [Neon host adapter guide](harbor-agents.md). The trusted host renders the assigned sheets and handles inference. The solver container has Python and no network. Never send private packets to remote inference.
 
 To compare Neon with Spark, add the separately installed pipeline adapter to a private copy of [neon.yaml](../examples/neon.yaml). Keep Spark code and credentials outside this checkout. Give each trial fresh state, record budgets and adapter versions, and check discovery with `--dry-run` before authorizing any calls. Use the same export for both systems and the [paired report](harbor-agents.md#compare-a-completed-pair). It checks the rendered images and the full Harbor task checksum, including the verifier and gold.
 
-Keep the [tracks](evaluation.md#compare-saved-runs) separate: direct vision, tool-using agent and full pipeline. Where present, average the six Fold scores **first**, then average that project score with the single-issue scores. Report a **separate archive mean** over the real scans. Harbor's raw per-trial mean gives Fold six votes and mixes scoring rules. Withhold each group mean until all of its trials are accounted for. An invalid submission scores zero. A failed runner requires investigation.
+Keep the [tracks](evaluation.md#compare-saved-runs) distinct: direct vision, tool-using agent and full pipeline. Average the six Fold scores **first**, then average that project score with the 113 single-issue scores. Harbor's raw per-trial mean gives Fold six votes. Report category means alongside the overall result. An invalid submission scores zero. A missing trial or failed runner blocks the overall and affected group means. A subset cannot produce a full-release mean.
 
 ## Publish a public build
 
@@ -52,6 +55,8 @@ With Harbor 0.30.0 and `HARBOR_API_KEY` on the host, stage a fresh release and c
 set -e
 : "${RELEASE_TAG:?Set a new Harbor release tag}"
 plansetbench ranked --out build/hub
+python authoring/manifest.py build/hub > build/ranked.csv
+cmp src/plansetbench/ranked.csv build/ranked.csv
 cp authoring/harbor/dataset.toml authoring/harbor/README.md build/hub/
 harbor datasets add --to build/hub build/hub/*/
 harbor lint build/hub/*/
@@ -61,11 +66,20 @@ harbor datasets download "aletheia/plansetbench@$RELEASE_TAG" --output-dir build
 
 Check the [Harbor Hub dataset](https://hub.harborframework.com/orgs/aletheia/datasets/plansetbench) is public and compare the downloaded tasks to the local directories (Harbor prefixes the directory names with `plansetbench-`). Record the tag and dataset revision.
 
-For [Hugging Face](https://huggingface.co/datasets/AletheiaResearch/plansetbench), combine **only the contents of `tasks/`** from the [Fold and smoke](evaluation.md#hugging-face-datasets), [development](#load-the-development-split-offline) and [archive](archive.md#run-offline) Parquet exports. Update the dataset card and credits with the release. Keep `verifier/` out of the upload. Verify the public revision's Parquet hashes against the exports. The ranked inputs and briefs must match Harbor, with one extra unranked smoke row on Hugging Face.
+For [Hugging Face](https://huggingface.co/datasets/AletheiaResearch/plansetbench), combine **only the contents of `tasks/`** from these four Parquet exports. Keep `verifier/` out of the upload. Configure `ranked/test` as the default view of the nine ranked files. Keep `smoke/test` separate. Update the card and credits, then verify the public revision's Parquet hashes against the exports. Match every brief and drawing to Harbor by project ID and presentation.
+
+```sh
+plansetbench parquet --out build/core
+for group in development archive lodging; do
+  plansetbench parquet --tasks "$group/tasks" --verifier "$group/verifier" --out "build/$group"
+done
+```
+
+For a changed release, review the new inventory, input hashes and verifier changes before replacing the [frozen manifest](../src/plansetbench/ranked.csv). `input_sha256` binds the stripped instruction and named file hashes using [the runner fingerprint](../src/plansetbench/sheets.py). `task_checksum` covers the entire Harbor task, including the verifier. Neither hash is the single drawing digest used for `compare` below.
 
 ## Check scores without inference
 
-For a generated development issue give an offline solver only `instruction.md` and `issue.pdf` from one task directory. Keep the inventory, authoring tools, controls and verifier tree on the evaluator. For comparison, place `run.json` next to the returned files. Use the [run format](evaluation.md#compare-saved-runs) with `version` set to the scorer version `0.3.0`, `presentation` set to `development`, and `input_sha256` set to the lowercase SHA-256 of that PDF. The evaluator checks the digest against `issue.json`. For real scans use [the archive controls and PNG digest](archive.md#run-offline).
+For a generated development issue give an offline solver only `instruction.md` and `issue.pdf` from one task directory. Keep the inventory, authoring tools, controls and verifier tree on the evaluator. For comparison, place `run.json` next to the returned files. Use the [run format](evaluation.md#compare-saved-runs) with `version` set to the scorer version `0.4.0`, `presentation` set to `development`, and `input_sha256` set to the lowercase SHA-256 of that PDF. The evaluator checks the digest against `issue.json`. For real scans use [the archive controls and PNG digest](archive.md#run-offline).
 
 ```sh
 python authoring/dev_controls.py build/controls
@@ -81,7 +95,7 @@ Clinic gives **1.000000** for the issued submission, **0.813551** for the tender
 
 ```sh
 set -e
-for task in development/tasks/* archive/tasks/*; do
+for task in development/tasks/* archive/tasks/* lodging/tasks/*; do
   gold="${task%%/*}/verifier/${task##*/}"
   plansetbench harbor "$task" --gold "$gold" --out build/oracles --replay "$gold"
 done
@@ -93,7 +107,7 @@ uvx --offline --from harbor==0.30.0 harbor run -e docker -a oracle -p build/orac
   -n 4 --jobs-dir build/jobs --job-name dev-replay --no-stream
 ```
 
-Expect 106 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
+Expect 119 rewards of 1. Each replay checks the input file count and absence of `/tests/gold` before copying the two answers. Check `build/jobs/dev-replay/*/verifier/score.json` for individual metrics.
 
 ## Load the development split offline
 
@@ -124,4 +138,4 @@ python authoring/development.py "$SWISS_ARCHIVE" "$LOCAL_EXCLUSIONS"
 
 This overwrites the development examples and references. Use the stored PDFs for comparisons. The conversion shifts site-local metres to floor-local millimetres, deduplicates repeated objects, and fits wall and opening axes to oriented rectangles. It normalizes widths to 120, 200 or 300 mm, clips walls at opening polygons and omits stubby piers, short fragments and railings. Residential net outlines exclude shafts and simplify at 10 mm. The plotted wall caps, schematic swings and fixture symbols are approximations. Level, room keys, numbers, finishes, drawing sets and changes are authored. **These are generated plots of real geometry, not scans of real buildings.** No location tables or geolocation are used.
 
-The other layouts, sheets, rules and answers are original. [AEC-Bench](https://github.com/nomic-ai/aec-bench) inspired drawing navigation and cross-reference tracing, extended here to stale schedules. [ArchSIBench](https://arxiv.org/abs/2605.20837) inspired spatial reasoning and route analysis. Neither supplied files, questions or answers. Matching the known exclusions cannot rule out unknown pretraining, public-source overlap or other pipeline exposure. The drawings and reference answers are public. Label results as development measurements.
+See [archive credits](archive.md) and [lodging rights](lodging.md#sources-and-reuse) for the original drawings. [AEC-Bench](https://github.com/nomic-ai/aec-bench) inspired drawing navigation and cross-reference tracing, extended here to stale schedules. [ArchSIBench](https://arxiv.org/abs/2605.20837) inspired spatial reasoning and route analysis. Neither supplied files, questions or answers. Matching the known exclusions cannot rule out unknown pretraining, public-source overlap or other pipeline exposure. The drawings and reference answers are public. Label results as development measurements.

@@ -1,6 +1,7 @@
 """Read a completed two-system Harbor job. Count each building once."""
 
 import argparse
+import csv
 import json
 import tomllib
 from collections import defaultdict
@@ -10,25 +11,37 @@ from statistics import fmean
 from dirhash import dirhash
 
 from .allowance import trial_hash
-from .export import PRESENTATIONS
+from .export import PRESENTATIONS, category
+
+MANIFEST = Path(__file__).with_name("ranked.csv")
 
 
 def comparison(dataset, job, agents):
     first, second = agents
     if first == second:
         raise ValueError("Choose two distinct systems")
-    groups = defaultdict(lambda: defaultdict(dict))
+    projects = defaultdict(dict)
+    groups = defaultdict(list)
+    categories = defaultdict(list)
     expected = {}
     for config in sorted(dataset.glob("*/task.toml")):
         task = tomllib.loads(config.read_text())
         meta, name = task["metadata"], task["task"]["name"]
-        view = meta["presentation"]
+        project, view = meta["project_id"], meta["presentation"]
         if not meta["ranking"] or name in expected:
             raise ValueError(f"Unranked or repeated task: {name}")
-        family = "development" if view in PRESENTATIONS else view
-        views = groups[family][meta["project_id"]]
-        if view in views:
-            raise ValueError(f"Repeated presentation: {name}")
+        views = projects[project]
+        if view in views or (
+            views and (view not in PRESENTATIONS or views.keys() - PRESENTATIONS.keys())
+        ):
+            raise ValueError(f"Repeated project or presentation: {name}")
+        if not views:
+            kind = category(project)
+            family = "development" if view in PRESENTATIONS else view
+            if kind in ("hotel-pdf", "hotel-scan", "renovation"):
+                family = "lodging"
+            groups[family].append(project)
+            categories[kind].append(project)
         views[view] = name
         # Harbor 0.30 hashes the full task, including the separate verifier and answers.
         expected[name] = trial_hash(config.parent), dirhash(config.parent, "sha256")
@@ -81,44 +94,55 @@ def comparison(dataset, job, agents):
             "model_version": meta.get("model_version"),
         }
 
-    summaries = {}
-    for family, projects in groups.items():
-        scores = {}
-        missing = []
-        for project, views in projects.items():
-            if (
-                views.keys() & PRESENTATIONS.keys()
-                and views.keys() != PRESENTATIONS.keys()
-            ):
-                missing.append(f"{project}: incomplete format set")
-                continue
-            pair = {}
-            for agent in agents:
-                values = []
-                for name in views.values():
-                    result = results[agent].get(name)
-                    if result is None or "failure" in result:
-                        missing.append(f"{agent}: {name}")
-                    else:
-                        values.append(result["score"])
-                if len(values) == len(views):
-                    pair[agent] = fmean(values)
-            scores[project] = pair
+    scores = defaultdict(dict)
+    errors = defaultdict(list)
+    for project, views in projects.items():
+        if views.keys() & PRESENTATIONS.keys() and views.keys() != PRESENTATIONS.keys():
+            errors[project].append(f"{project}: incomplete format set")
+            continue
+        for agent in agents:
+            values = []
+            for name in views.values():
+                result = results[agent].get(name)
+                if result is None or "failure" in result:
+                    errors[project].append(f"{agent}: {name}")
+                else:
+                    values.append(result["score"])
+            if len(values) == len(views):
+                scores[project][agent] = fmean(values)
+
+    def summary(ids, *, full=False):
+        missing = [message for project in ids for message in errors[project]]
+        if full:
+            with MANIFEST.open() as f:
+                frozen = {
+                    row["task_name"]: (row["input_sha256"], row["task_checksum"])
+                    for row in csv.DictReader(f)
+                }
+            if frozen != expected:
+                missing.append("Dataset does not match the full ranked manifest")
         means = (
             None
             if missing
             else {
-                agent: fmean(pair[agent] for pair in scores.values())
+                agent: fmean(scores[project][agent] for project in ids)
                 for agent in agents
             }
         )
-        summaries[family] = {
+        return {
             "missing_or_failed": missing,
             "means": means,
-            "projects": scores,
+            "projects": {project: scores[project] for project in ids},
             "second_minus_first": None if missing else means[second] - means[first],
         }
-    return {"systems": versions, "groups": summaries, "trials": results}
+
+    return {
+        "systems": versions,
+        "overall": summary(projects, full=True),
+        "groups": {name: summary(ids) for name, ids in groups.items()},
+        "categories": {name: summary(ids) for name, ids in categories.items()},
+        "trials": results,
+    }
 
 
 if __name__ == "__main__":

@@ -2,20 +2,19 @@
 
 import json
 
+import dirhash
 import pytest
 
-pytest.importorskip("pypdfium2")
-pytest.importorskip("PIL")
-dirhash = pytest.importorskip("dirhash")
 from plansetbench import paired
 
 
 @pytest.mark.parametrize("prefix", ["plansetbench/", "aletheia/plansetbench-"])
 def test_comparison_weights_projects_and_separates_archive_and_missing(
-    tmp_path, prefix
+    tmp_path, prefix, monkeypatch
 ):
     dataset, job = tmp_path / "dataset", tmp_path / "job"
     agents = ["direct", "assisted"]
+    manifest = ["task_name,input_sha256,task_checksum"]
     for view in [*paired.PRESENTATIONS, "development", "archive"]:
         project = "replicas" if view in paired.PRESENTATIONS else view
         task = dataset / view
@@ -29,6 +28,9 @@ ranking=true
 project_id="{project}"
 presentation="{view}"
 ''')
+        manifest.append(
+            f"{prefix}{view},{paired.trial_hash(task)},{dirhash.dirhash(task, 'sha256')}"
+        )
         for agent in agents:
             run = job / f"{view}-{agent}"
             (run / "verifier").mkdir(parents=True)
@@ -57,6 +59,13 @@ presentation="{view}"
     results = paired.comparison(dataset, job, agents)
     assert results["groups"]["development"]["second_minus_first"] == 0.5
     assert results["groups"]["archive"]["second_minus_first"] == 0
+    assert results["overall"]["means"] is None  # Local subset, not the release.
+    frozen = tmp_path / "ranked.csv"
+    frozen.write_text("\n".join(manifest))
+    monkeypatch.setattr(paired, "MANIFEST", frozen)
+    results = paired.comparison(dataset, job, agents)
+    assert results["overall"]["means"] == {"direct": 0, "assisted": 1 / 3}
+    assert results["categories"]["replicas"]["second_minus_first"] == 1
     verifier = dataset / "archive/tests/score.py"
     verifier.parent.mkdir()
     verifier.write_text("# different scorer, identical drawing")
@@ -71,7 +80,10 @@ presentation="{view}"
     with pytest.raises(ValueError, match="Mismatched inputs"):
         paired.comparison(dataset, job, agents)
     path.unlink()
-    assert (
-        paired.comparison(dataset, job, agents)["groups"]["development"]["means"]
-        is None
-    )
+    results = paired.comparison(dataset, job, agents)
+    assert results["groups"]["development"]["means"] is None
+    assert results["groups"]["archive"]["means"] is not None
+    assert results["overall"]["means"] is None
+    data["exception_info"] = {"exception_type": "Timeout"}
+    path.write_text(json.dumps(data))
+    assert paired.comparison(dataset, job, agents)["overall"]["means"] is None

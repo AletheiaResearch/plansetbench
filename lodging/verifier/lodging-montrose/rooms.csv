@@ -1,0 +1,5 @@
+level,room_id,number,name,finish,area_m2
+01,1,8,Room 9,-,17.12
+01,2,7,Room 7,-,14.48
+02,1,16,Room 9,-,17.68
+02,2,15,Room 7,-,15.74

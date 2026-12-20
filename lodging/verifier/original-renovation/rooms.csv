@@ -1,0 +1,7 @@
+level,room_id,number,name,finish,area_m2
+01,1,102,Storage,GB/GB,20.44
+01,2,103,Toilet,WT/MRGB,8.56
+01,3,104,Break Room,GB/MRGB,26.36
+01,4,105,Office,GB/GB,13.52
+01,5,106,Warehouse Supv,GB/GB,7.37
+01,6,107,TR,GB/GB,8.82

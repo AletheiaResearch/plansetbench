@@ -11,9 +11,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 
-import pypdfium2 as pdfium
-from PIL import Image, ImageOps
-
 EDGE = 4096
 _pdf_lock = Lock()  # PDFium is not thread-safe across concurrent Harbor trials.
 
@@ -40,6 +37,8 @@ def fingerprint(instruction, files):
 
 
 def _png(image):
+    from PIL import Image, ImageOps
+
     image = ImageOps.exif_transpose(image)
     image.thumbnail((EDGE, EDGE), Image.Resampling.LANCZOS)
     rgba = image.convert("RGBA")
@@ -51,6 +50,8 @@ def _png(image):
 
 
 def _pdf(path):
+    import pypdfium2 as pdfium
+
     with _pdf_lock, pdfium.PdfDocument(path) as doc:
         sheets = []
         for i in range(len(doc)):
@@ -105,6 +106,8 @@ def _cad(path):
 
 
 def render(files):
+    from PIL import Image
+
     result = []
     for path in sorted(files):
         if path.suffix == ".pdf":

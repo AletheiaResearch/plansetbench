@@ -151,6 +151,7 @@ def test_harbor_includes_only_selected_sheets(tmp_path, view):
     assert config["metadata"] == {
         "project_id": "fold-01",
         "presentation": view,
+        "category": "fold",
         "ranking": True,
     }
     assert config["verifier"]["environment_mode"] == "separate"
@@ -376,6 +377,7 @@ def test_packet_run_matches_only_its_verified_input(tmp_path):
 
 DEV = ROOT / "development"
 ARCHIVE = ROOT / "archive"
+LODGING = ROOT / "lodging"
 
 
 def test_pilot_and_expansion_are_disjoint_by_project(tmp_path):
@@ -386,7 +388,7 @@ def test_pilot_and_expansion_are_disjoint_by_project(tmp_path):
         if suite == "pilot":
             assert (report["ranking_projects"], report["trials"]) == (29, 34)
         else:
-            assert report["ranking_projects"] == report["trials"]
+            assert report["ranking_projects"] == report["trials"] == 85
         suites[suite] = {
             tomllib.loads(p.read_text())["metadata"]["project_id"]
             for p in out.glob("*/task.toml")
@@ -395,17 +397,27 @@ def test_pilot_and_expansion_are_disjoint_by_project(tmp_path):
     assert {"option-pavilion", "swiss-taper", "archive-hearne"} <= suites["expansion"]
     assert suites["pilot"].isdisjoint(suites["expansion"])
     assert suites["pilot"] | suites["expansion"] == {"fold-01"} | {
-        p.name for base in (DEV, ARCHIVE) for p in (base / "tasks").iterdir()
+        p.name for base in (DEV, ARCHIVE, LODGING) for p in (base / "tasks").iterdir()
     }
 
 
 def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
     out = tmp_path / "ranked"
     report = json.loads(cli("ranked", "--out", out))
-    expected = {p.name for base in (DEV, ARCHIVE) for p in (base / "tasks").iterdir()}
+    expected = {
+        p.name: base
+        for base in (DEV, ARCHIVE, LODGING)
+        for p in (base / "tasks").iterdir()
+    }
     assert report["ranking_projects"] == len(expected) + 1
     assert report["trials"] == len(expected) + len(VIEWS)
-    assert {p.name for p in out.iterdir()} == expected | {f"fold-01-{v}" for v in VIEWS}
+    assert {p.name for p in out.iterdir()} == expected.keys() | {
+        f"fold-01-{v}" for v in VIEWS
+    }
+    manifest = subprocess.check_output(
+        [sys.executable, ROOT / "authoring/manifest.py", out]
+    )
+    assert manifest == (ROOT / "src/plansetbench/ranked.csv").read_bytes()
     for path in out.iterdir():
         config = tomllib.loads((path / "task.toml").read_text())
         assert config["task"]["name"] == f"aletheia/plansetbench-{path.name}"
@@ -413,9 +425,12 @@ def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
         assert config["verifier"]["environment_mode"] == "separate"
         assert not (path / "solution").exists()
         if path.name in expected:
-            archive = path.name.startswith("archive-")
-            base, sheet = (ARCHIVE, "sheet.png") if archive else (DEV, "issue.pdf")
-            assert config["metadata"]["presentation"] == base.name
+            base = expected[path.name]
+            archive = path.name.startswith(("archive-", "lodging-"))
+            sheet = "sheet.png" if archive else "issue.pdf"
+            assert config["metadata"]["presentation"] == (
+                "archive" if archive else "development"
+            )
             env = path / "environment"
             assert {p.name for p in env.iterdir()} == {
                 sheet,
@@ -436,10 +451,8 @@ def test_ranked_dataset_has_direct_children_and_no_solver_answers(tmp_path):
         cli("ranked", "--out", out)
 
 
-@pytest.mark.parametrize(
-    "base,sheet,count", [(DEV, "issue.pdf", 88), (ARCHIVE, "sheet.png", 12)]
-)
-def test_development_parquet_round_trip(tmp_path, base, sheet, count):
+@pytest.mark.parametrize("base,count", [(DEV, 88), (ARCHIVE, 12), (LODGING, 13)])
+def test_development_parquet_round_trip(tmp_path, base, count):
     from datasets import load_dataset
 
     out = tmp_path / "export"
@@ -477,7 +490,12 @@ def test_development_parquet_round_trip(tmp_path, base, sheet, count):
             "instruction",
             "files",
         }
-        assert row["presentation"] == base.name
+        sheet = (
+            "sheet.png" if name.startswith(("archive-", "lodging-")) else "issue.pdf"
+        )
+        assert row["presentation"] == (
+            "archive" if sheet == "sheet.png" else "development"
+        )
         assert row["files"] == [{"name": sheet, "content": (task / sheet).read_bytes()}]
         assert row["instruction"] == (task / "instruction.md").read_text()
         if base == DEV:
@@ -487,6 +505,9 @@ def test_development_parquet_round_trip(tmp_path, base, sheet, count):
             assert (
                 sorted(len(page.images) for page in pdf.pages) == [0] * 4 + [1] * scans
             )
+        elif sheet == "issue.pdf":
+            pdf = PdfReader(task / sheet)
+            assert not pdf.attachments and 2 <= len(pdf.pages) <= 5
         else:
             data = row["files"][0]["content"]
             assert data.startswith(b"\x89PNG\r\n\x1a\n")

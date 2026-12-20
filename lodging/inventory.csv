@@ -1,0 +1,14 @@
+task_id,sheets,levels,walls,openings,rooms
+lodging-crater,1,1,32,9,4
+lodging-montrose,1,2,38,12,4
+lodging-thames,1,1,24,10,6
+original-dennis,4,2,84,40,8
+original-renovation,5,1,22,11,6
+original-san-diego,3,2,55,23,6
+original-sentinel,3,1,53,28,8
+original-wawona,2,1,45,37,8
+original-wonderland,4,1,74,45,25
+survey-blenheim,3,1,70,44,25
+survey-huntington,3,1,37,20,5
+survey-new-national,5,2,50,27,13
+survey-tampa-bay,3,1,20,13,4

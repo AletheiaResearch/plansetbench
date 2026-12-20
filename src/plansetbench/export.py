@@ -21,6 +21,16 @@ PRESENTATIONS = {
 }
 
 
+def category(project):
+    if project == "original-renovation":
+        return "renovation"
+    if project.startswith(("original-", "survey-")):
+        return "hotel-pdf"
+    if project.startswith("lodging-"):
+        return "hotel-scan"
+    return project.partition("-")[0]
+
+
 def _reject_packets(*directories):
     for path in directories:
         if path and ((path / "packet.json").exists() or (path / "packet.pdf").exists()):
@@ -87,6 +97,7 @@ version = "{VERSION}"
 [metadata]
 project_id = "{task.name}"
 presentation = "{presentation}"
+category = "{category(task.name)}"
 ranking = {str(ranking).lower()}
 
 [verifier]
@@ -144,6 +155,7 @@ def export_ranked(out: Path, suite="all"):
     for base, pattern in (
         (Path("development"), r"(swiss|coord|space|option)-[a-z0-9-]+"),
         (Path("archive"), r"archive-[a-z0-9-]+"),
+        (Path("lodging"), r"(original|survey|lodging)-[a-z0-9-]+"),
     ):
         with (base / "inventory.csv").open() as f:
             ids = [row["task_id"] for row in csv.DictReader(f)]
@@ -215,7 +227,11 @@ def export_parquet(tasks: Path, verifier: Path, out: Path):
         )
         for presentation in views:
             paths = _inputs(task, presentation, reference)
-            inputs.setdefault(f"tasks/{presentation}", []).append(
+            # The lodging shard contains both PDF and scan scoring contracts.
+            shard = (
+                "lodging" if issue and tasks.parent.name == "lodging" else presentation
+            )
+            inputs.setdefault(f"tasks/{shard}", []).append(
                 {
                     **identity,
                     "presentation": presentation,
@@ -236,10 +252,14 @@ def export_parquet(tasks: Path, verifier: Path, out: Path):
             answers[-1]["issue_json"] = (gold / "issue.json").read_text()
     if not inputs:
         raise ValueError(f"no tasks found in {tasks}")
-    development = inputs.keys() & {"tasks/development", "tasks/archive"}
+    development = inputs.keys() & {
+        "tasks/development",
+        "tasks/archive",
+        "tasks/lodging",
+    }
     if development and len(inputs) != 1:
         raise ValueError(
-            "export development PDFs, archives and release tasks separately"
+            "export development, archive, lodging and release tasks separately"
         )
     out.mkdir(parents=True)
     split = "dev" if development else "test"
